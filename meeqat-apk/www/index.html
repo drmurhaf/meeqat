@@ -239,6 +239,8 @@ header{padding:4px 0}
 .gt{position:absolute;z-index:6;top:calc(100% + 2px);inset-inline-end:0;white-space:nowrap;font-size:11.5px;font-weight:700;color:var(--tx);background:color-mix(in srgb,var(--card) 45%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid color-mix(in srgb,var(--ac2) 55%,transparent);padding:5px 10px;border-radius:10px;line-height:1.2;pointer-events:none;opacity:0;visibility:hidden;animation:gtf 4s ease 1.6s forwards}
 .gt::before{content:"";position:absolute;top:-5px;inset-inline-end:19px;width:8px;height:8px;background:color-mix(in srgb,var(--card) 45%,transparent);border-top:1px solid color-mix(in srgb,var(--ac2) 55%,transparent);border-left:1px solid color-mix(in srgb,var(--ac2) 55%,transparent);transform:rotate(45deg);border-radius:2px 0 0 0}
 @keyframes gtf{0%{opacity:0;visibility:visible;transform:translateY(-4px)}12%{opacity:1;transform:none}85%{opacity:1;transform:none}100%{opacity:0;visibility:hidden;transform:translateY(-4px)}}
+/* رسالة «يتوفر تحديث جديد»: تبقى ظاهرة بلا اختفاء تلقائي ما دام هناك تحديث غير مثبّت */
+.gt.pin{animation:none!important;opacity:1;visibility:visible;transform:none}
 
 .brand h1.gr{font-size:20px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:clip}
 
@@ -778,13 +780,15 @@ function updDownload(rel){
 /* التنبيه: نفس فقاعة الإعدادات تحت أيقونة الترس، ويظهر نصّه بدلاً من نصها عند وجود تحديث */
 let UBUBT=0;
 function updBubble(){
-  const rel=updPending(),g=document.getElementById("gt");if(!rel||!g)return;
-  const ov=document.getElementById("ov"),aw=document.getElementById("aw");
-  if((ov&&ov.classList.contains("on"))||(aw&&aw.classList.contains("on")))return;
-  if(Date.now()-UBUBT<6e5)return;UBUBT=Date.now();
+  const rel=updPending(),g=document.getElementById("gt");if(!g)return;
+  if(!rel){
+    /* لم يعد هناك تحديث معلّق: أزل التثبيت وأعد نص الفقاعة الأصلي مخفياً */
+    if(g.classList.contains("pin")){g.classList.remove("pin");g.style.animation="none";if(g.dataset.t0!==undefined)g.textContent=g.dataset.t0}
+    return;
+  }
+  if(!g.classList.contains("pin"))g.dataset.t0=g.textContent;
   g.textContent=qT("⬆ يتوفر تحديث جديد · افتح الإعدادات","⬆ New update available · open Settings");
-  /* في أول ثانية ونصف تبدأ حركة الفقاعة الأصلية بنفسها بالنص الجديد؛ بعدها نعيد تشغيلها */
-  if((typeof performance!=="undefined"?performance.now():9e9)>1500){g.style.animation="none";void g.offsetWidth;g.style.animation="gtf 5s ease .15s forwards"}
+  g.classList.add("pin");
 }
 /* إشعار في شريط التنبيهات: مرة واحدة لكل إصدار جديد (يستخدم showNotification الموجودة أصلاً في الإضافة) */
 function updNotify(){
@@ -1612,6 +1616,8 @@ $("ov").addEventListener("click",e=>{if(e.target.id=="ov")closeSheet()});
 
 /* نهاية وقت كل صلاة اليوم: الفجر عند الشروق، والظهر عند العصر، والعصر عند المغرب، والمغرب عند العشاء، والعشاء عند منتصف الليل */
 function prayEndMs(i){const n=new Date();return +[T[0].sr,T[2].s,T[3].s,T[4].s,new Date(n.getFullYear(),n.getMonth(),n.getDate()+1,0,0,0)][i]}
+/* عدّاد النقرات المتتالية على صلاة انتهى وقتها: 10 نقرات (بفارق ≤ 2 ثانية) تفتح قائمة تعديل التسجيل */
+const TAP10={i:-1,n:0,t:0};
 $("list").addEventListener("click",e=>{
   if(VD)return;
   const sb=e.target.closest(".p.sr");
@@ -1619,11 +1625,18 @@ $("list").addEventListener("click",e=>{
   const b=e.target.closest(".p");if(!b||b.dataset.i===undefined)return;const p=T[+b.dataset.i];if(new Date()<p.s)return;
   const k=key(new Date()),r=(S.log[k]||{})[p.k]||{o:null,s:0};
   if(r.o==="excuse"){excSheet(k,+b.dataset.i,r);return}
-  if(Date.now()>=prayEndMs(+b.dataset.i)&&r.o&&(r.o!="miss"||r.q)){bkToast(qT("انتهى وقت هذه الصلاة، ولا يمكن تعديل تسجيلها","This prayer's time has ended, so its record can't be changed"));return}
-  const lock=(r.o=="miss"&&!r.q)||r.o=="qada";
+  let ovr=false;
+  if(Date.now()>=prayEndMs(+b.dataset.i)&&r.o&&(r.o!="miss"||r.q)){
+    const tn=Date.now(),ti=+b.dataset.i;
+    if(TAP10.i===ti&&tn-TAP10.t<=2000)TAP10.n++;else TAP10.n=1;
+    TAP10.i=ti;TAP10.t=tn;
+    if(TAP10.n<10){bkToast(qT("انتهى وقت هذه الصلاة، ولا يمكن تعديل تسجيلها","This prayer's time has ended, so its record can't be changed"));return}
+    TAP10.n=0;ovr=true;
+  }
+  const lock=!ovr&&((r.o=="miss"&&!r.q)||r.o=="qada");
   /* خيارات «على وقتها» متاحة في أول 60 دقيقة بعد دخول الوقت فقط */
   const fem=!!(S.prof&&S.prof.gender==="f"),LST=fem?OPTSF:OPTS;
-  const early=()=>Date.now()-p.s<=60*6e4,ONT=fem?["m3"]:["m10","m3"];
+  const early=()=>ovr||Date.now()-p.s<=60*6e4,ONT=fem?["m3"]:["m10","m3"];
   const okOpt=o=>early()||!ONT.includes(o[0])||o[0]==r.o;
   /* داخل وقت الصلاة نفسها لا يُعرض «قضاء» ولا «فائتة» */
   const inTime=()=>Date.now()<prayEndMs(+b.dataset.i);
@@ -1632,12 +1645,13 @@ $("list").addEventListener("click",e=>{
   const m5late=()=>!early()&&!(r.o=="m5"&&!r.l);
   const jl=()=>!early()&&!(r.o=="m10"&&!r.l&&r.f);
   const pv_=o=>fem&&o[0]=="m10"&&jl()?"+5":(o[0]=="m5"&&m5late()?"+3":(o[2]>0?"+":"")+o[2]);
-  let sel=lock?"qada":r.o,sn=r.s,wt=r.w||0,st=0;
+  let sel=lock?"qada":r.o,sn=r.s,wt=r.w||0,st=ovr?4:0;
   const HD='<h2 class="hx"><span>صلاة '+p.n+'</span><button class="xx" id="xc" aria-label="إغلاق"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></h2>';
   const draw=()=>{
     if(st==1||st==2){const w=st==2;openLog(HD+'<div style="font-weight:700;font-size:17px;margin:6px 0 14px;color:var(--tx)">'+(w?qT("هل صليت الوتر؟","Did you pray Witr?"):qT("هل صليت السنة؟","Did you pray the sunnah?"))+'</div><button class="o" data-a="1"><span>'+qT("نعم","Yes")+'</span><em>'+(w?"+3":"+1")+'</em></button><button class="o" data-a="0"><span>'+qT("لا","No")+'</span></button>');return}
+    if(st==4){openLog(HD+'<div style="font-weight:700;font-size:17px;margin:6px 0 10px;color:var(--bad)">'+qT("⚠️ تنبيه وتعهّد","⚠️ Warning and pledge")+'</div><div class="toast">'+qT("انتهى وقت هذه الصلاة، وهذه النافذة مخصّصة فقط لتصحيح تسجيلٍ نسيتَه أو أخطأتَ فيه سهواً، وليست لزيادة النقاط. فاتّقِ الله ولا تسجّل إلا ما أدّيتَه فعلاً.","This prayer's time has ended. This window is only for correcting a record you forgot or got wrong by mistake — not for adding points. Fear Allah and record only what you actually prayed.")+'</div><div class="toast" style="font-weight:700">'+qT("أحلف بالله العظيم أنّ الحالة التي سأختارها الآن هي الحالة الصحيحة التي أدّيتُ بها هذه الصلاة فعلاً، وأنّي نسيتُ تسجيلها كما هي سهواً.","I swear by Allah, the Almighty, that the status I am about to choose is how I truly prayed this prayer, and that I forgot to record it correctly by mistake.")+'</div><button class="btn" id="pok">'+qT("أُقِرّ وأحلف بالله على ذلك","I affirm and swear by Allah")+'</button><button class="btn g" id="pbk">'+qT("تراجع","Cancel")+'</button>');return}
     if(st==3){openLog(HD+'<div class="toast">'+qT("ستتحول بقية صلوات اليوم وسبعة أيام كاملة بعده إلى «عذر شرعي» (0 نقطة)، ويمكنك إلغاؤه في أي وقت.","The rest of today\'s prayers and the next 7 full days will be marked as a religious excuse (0 points). You can cancel it any time.")+'</div><button class="btn" id="xok">'+qT("تأكيد","Confirm")+'</button><button class="btn g" id="xbk">'+qT("رجوع","Back")+'</button>');return}
-    openLog(HD+'<div class="s"'+(!lock&&!early()?' style="display:none"':'')+'>'+(lock?(fem?qT("فاتك وقتها، ويمكنك تسجيلها قضاءً (+1 نقطة) أو عذراً شرعياً (0 نقطة)","Its time has passed. You can log it as made-up (+1 point) or as a religious excuse (0 points)"):"فاتك وقتها، ويمكنك تسجيلها قضاءً فقط (+1 نقطة)"):early()?fmt(p.s)+' · كيف أدّيتها؟':"")+'</div>'+(lock?LST.filter(o=>o[0]=="qada"||o[0]=="excuse"):LST.filter(o=>o[0]!="excuse"&&okOpt(o)&&!(o[0]=="late"&&early()&&r.o!="late")&&!(inTime()&&(o[0]=="qada"||o[0]=="miss")&&o[0]!=r.o))).map(o=>'<button class="o c-'+o[0]+' '+(o[2]<0?"bad ":"")+(sel==o[0]?"sel":"")+'" data-o="'+o[0]+'"><span>'+(o[0]=="m3"&&early()||o[0]=="late"?(fem?"منفردة":"منفرداً"):o[1])+(o[0]=="late"&&!early()||o[0]=="m5"&&m5late()||fem&&o[0]=="m10"&&jl()?"*":"")+'</span><em>'+pv_(o)+'</em></button>').join("")+(!early()&&!lock?'<div class="s" style="margin:6px 0">'+(fem?"* مضى أكثر من 60 دقيقة على دخول الوقت، فلم يعد متاحاً «منفردة على وقتها»، وبسبب التأخر أكثر من ساعة على دخول الوقت تنخفض العلامات.":"* مضى أكثر من 60 دقيقة على دخول الوقت، فلم يعد متاحاً «جماعة في المسجد» و«منفرداً على وقتها»، وبسبب التأخر أكثر من ساعة على دخول الوقت تنخفض العلامات.")+'</div>':"")+(r.o&&r.o!="miss"?'<button class="btn g" id="clr">مسح التسجيل</button>':""))
+    openLog(HD+'<div class="s"'+(!lock&&!early()?' style="display:none"':'')+'>'+(lock?(fem?qT("فاتك وقتها، ويمكنك تسجيلها قضاءً (+1 نقطة) أو عذراً شرعياً (0 نقطة)","Its time has passed. You can log it as made-up (+1 point) or as a religious excuse (0 points)"):"فاتك وقتها، ويمكنك تسجيلها قضاءً فقط (+1 نقطة)"):ovr?qT("تعديل التسجيل · كيف أدّيتها؟","Edit record · how did you pray?"):early()?fmt(p.s)+' · كيف أدّيتها؟':"")+'</div>'+(lock?LST.filter(o=>o[0]=="qada"||o[0]=="excuse"):LST.filter(o=>o[0]!="excuse"&&okOpt(o)&&!(!ovr&&o[0]=="late"&&early()&&r.o!="late")&&!(inTime()&&(o[0]=="qada"||o[0]=="miss")&&o[0]!=r.o))).map(o=>'<button class="o c-'+o[0]+' '+(o[2]<0?"bad ":"")+(sel==o[0]?"sel":"")+'" data-o="'+o[0]+'"><span>'+(!ovr&&(o[0]=="m3"&&early()||o[0]=="late")?(fem?"منفردة":"منفرداً"):o[1])+(o[0]=="late"&&!early()||o[0]=="m5"&&m5late()||fem&&o[0]=="m10"&&jl()?"*":"")+'</span><em>'+pv_(o)+'</em></button>').join("")+(!early()&&!lock?'<div class="s" style="margin:6px 0">'+(fem?"* مضى أكثر من 60 دقيقة على دخول الوقت، فلم يعد متاحاً «منفردة على وقتها»، وبسبب التأخر أكثر من ساعة على دخول الوقت تنخفض العلامات.":"* مضى أكثر من 60 دقيقة على دخول الوقت، فلم يعد متاحاً «جماعة في المسجد» و«منفرداً على وقتها»، وبسبب التأخر أكثر من ساعة على دخول الوقت تنخفض العلامات.")+'</div>':"")+(r.o&&r.o!="miss"?'<button class="btn g" id="clr">مسح التسجيل</button>':""))
   };
   draw();
   const stale=()=>!lock&&!early()&&ONT.includes(sel)&&sel!==r.o;
@@ -1646,11 +1660,13 @@ $("list").addEventListener("click",e=>{
     if(!sel)return;
     if(sel=="excuse"&&fem){excStart(k,+b.dataset.i);AMK="";save();closeSheet();render();return}
     if(stale()){sel=null;st=0;draw();return}
-    S.log[k]=S.log[k]||{};S.log[k][p.k]=lock?{o:"qada",s:0,w:0,qt:Date.now()}:Object.assign({o:sel,s:sn,w:p.k=="isha"?wt:0},fem?{f:1}:{},sel=="m5"&&m5late()?{l:1}:{},fem&&sel=="m10"&&jl()?{l:1}:{});
+    S.log[k]=S.log[k]||{};S.log[k][p.k]=lock?{o:"qada",s:0,w:0,qt:Date.now()}:(ovr&&(sel=="qada"||sel=="miss"))?(sel=="qada"?{o:"qada",s:0,w:0,qt:Date.now()}:{o:"miss",s:0,w:0}):Object.assign({o:sel,s:sn,w:p.k=="isha"?wt:0},fem?{f:1}:{},sel=="m5"&&m5late()?{l:1}:{},fem&&sel=="m10"&&jl()?{l:1}:{});
     save();closeSheet();render()
   };
   $("sheet").onclick=ev=>{
     if(ev.target.closest("#xc")){closeSheet();return} /* إغلاق بدون حفظ */
+    if(ev.target.closest("#pok")){st=0;draw();return} /* قبول التعهد: تظهر الخيارات */
+    if(ev.target.closest("#pbk")){closeSheet();return} /* تراجع بدون أي تغيير */
     if(ev.target.closest("#xbk")){sel=lock?"qada":r.o;st=0;draw();return}
     if(ev.target.closest("#xok")){commit();return}
     const a=ev.target.closest("[data-a]");
@@ -1661,7 +1677,7 @@ $("list").addEventListener("click",e=>{
       sel=o.dataset.o;
       if(stale()){sel=null;st=0;draw();return}
       if(sel=="excuse"){st=3;draw();return}
-      if(lock){commit();return}
+      if(lock||(ovr&&(sel=="qada"||sel=="miss"))){commit();return}
       sn=0;wt=0;st=1;draw();return
     }
     if(ev.target.id=="clr"){delete S.log[k][p.k];AMK="";save();closeSheet();render()}
