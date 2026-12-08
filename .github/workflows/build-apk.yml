@@ -867,6 +867,28 @@ jobs:
                   }
               }
 
+              /* share plain text (app description + download link) through the system share sheet */
+              @PluginMethod
+              public void shareText(PluginCall call) {
+                  try {
+                      String text = call.getString("text", "");
+                      String title = call.getString("title", "");
+                      if (text == null || text.isEmpty()) {
+                          call.reject("empty");
+                          return;
+                      }
+                      Intent send = new Intent(Intent.ACTION_SEND);
+                      send.setType("text/plain");
+                      send.putExtra(Intent.EXTRA_TEXT, text);
+                      if (title != null && !title.isEmpty()) send.putExtra(Intent.EXTRA_SUBJECT, title);
+                      Intent chooser = Intent.createChooser(send, title == null ? "" : title);
+                      getActivity().startActivity(chooser);
+                      call.resolve();
+                  } catch (Exception e) {
+                      call.reject(String.valueOf(e.getMessage()));
+                  }
+              }
+
               @PluginMethod
               public void showNotification(PluginCall call) {
                   String t = call.getString("title", "");
