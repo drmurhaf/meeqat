@@ -281,6 +281,7 @@ header{padding:4px 0}
 /* قسم دعم التطبيق (Ko-fi) */
 .kfn{font-size:14px;line-height:1.8;color:var(--tx);margin:2px 0 6px}
 .btn.kf{background:var(--ac2);color:#04382c;margin-top:4px}
+.abh{display:flex;align-items:center;gap:12px;margin:2px 0 8px}.abh img{width:52px;height:52px;border-radius:15px;flex:none;box-shadow:0 4px 14px rgba(4,56,44,.3)}.abh b{display:block;font-size:17px;color:var(--ac)}.abh small{display:block;font-size:12.5px;color:var(--mut);margin-top:2px}
 .upn{margin:8px 0 0;padding:10px 12px;background:var(--soft);color:var(--tx);border-radius:12px;font-size:13px;line-height:1.7;white-space:pre-wrap;word-break:break-word;max-height:170px;overflow:auto}
 .pic{display:block;flex:none}
 .rp-i{display:flex;align-items:center}
@@ -913,6 +914,33 @@ function kofiBody(){
   return '<div class="kfn">'+qT("ميقات تطبيق مجاني وسيبقى دائماً — إذا ساعدك في رحلتك مع الصلاة يمكنك دعمنا:","Meeqat is free and will always stay free — if it has helped you on your prayer journey, you can support us:")+'</div><button class="btn kf" id="kofi" type="button">☕ '+qT("اشتر لنا قهوة","Buy us a coffee")+'</button>';
 }
 function kofiOpen(){try{window.open(KOFI_URL,"_blank")}catch(e){try{location.href=KOFI_URL}catch(e2){}}}
+/* ===== بطاقة «عن ميقات»: التعريف بالتطبيق ومشاركة رابط آخر نسخة ===== */
+/* الرابط يحوّل دائماً إلى ملف meeqat.apk في آخر Release (يرفعه build-apk.yml مع كل إصدار) */
+const ABT_URL="https://github.com/"+UPD_REPO+"/releases/latest/download/meeqat.apk";
+function abtText(){return qT("ميقات — تطبيق مجاني لمواقيت الصلاة والأذان وتعقّب الصلوات واتجاه القبلة.\nحمّل آخر نسخة لأندرويد:\n","Meeqat — a free app for prayer times, adhan, prayer tracking and Qibla direction.\nDownload the latest Android version:\n")+ABT_URL}
+function abtBody(){
+  const lg=document.querySelector(".brand .logo"),src=lg&&lg.getAttribute("src")||"";
+  const lv=UPD.rel&&UPD.rel.code?'<div class="toast" style="margin-top:0">'+qT("آخر نسخة منشورة: ","Latest published version: ")+'<b dir="ltr">'+VNAME(UPD.rel.code)+'</b></div>':"";
+  return '<div class="abh">'+(src?'<img src="'+src+'" alt="">':"")+'<div><b>'+qT("ميقات","Meeqat")+'</b><small>'+qT("مواقيت الصلاة وتعقّب الصلوات","Prayer times & prayer tracking")+'</small></div></div>'+
+    '<div class="kfn">'+qT("ميقات يساعدك على المحافظة على صلاتك: مواقيت دقيقة حسب موقعك وطريقة الحساب المعتمدة في بلدك، أذان وتنبيهات قبل الوقت وبعده، تسجيل الصلوات بالنقاط مع تقارير يومية وأسبوعية وشهرية، بوصلة القبلة، وودجت للشاشة الرئيسية. مجاني وبدون إعلانات، وبياناتك محفوظة على جهازك.","Meeqat helps you keep up your prayers: accurate times for your location and your country's calculation method, adhan and reminders before and after each prayer, prayer logging with points and daily, weekly and monthly reports, a Qibla compass, and home-screen widgets. Free, ad-free, and your data stays on your device.")+'</div>'+lv+
+    '<button class="btn" id="abs" type="button">📤 '+qT("مشاركة التطبيق","Share the app")+'</button>'+
+    '<div class="two"><button class="btn g" id="abw" type="button">'+qT("واتساب","WhatsApp")+'</button><button class="btn g" id="abg" type="button">'+qT("تيليجرام","Telegram")+'</button></div>'+
+    '<button class="btn g" id="abc" type="button">🔗 '+qT("نسخ رابط التحميل","Copy download link")+'</button>'+
+    '<div class="toast">'+qT("الرابط يفتح دائماً آخر نسخة منشورة من التطبيق لأندرويد.","The link always points to the latest published Android version.")+'</div>';
+}
+function abtOpen(u){try{window.open(u,"_blank")}catch(e){try{location.href=u}catch(e2){}}}
+async function abtCopy(){
+  const txt=abtText(),ok=qT("✓ تم نسخ رابط التحميل، الصقه حيث تشاء","✓ Download link copied — paste it anywhere");
+  try{await navigator.clipboard.writeText(txt);bkToast(ok);return}catch(e){}
+  try{const ta=document.createElement("textarea");ta.value=txt;ta.style.cssText="position:fixed;opacity:0";document.body.appendChild(ta);ta.select();const r=document.execCommand("copy");ta.remove();if(r){bkToast(ok);return}}catch(e){}
+  bkToast(qT("تعذّر النسخ","Could not copy"));
+}
+async function abtShare(){
+  /* تطبيق أندرويد: نافذة المشاركة الأصلية؛ في APK قديم لا يحتوي shareText يكمل المسار المعتاد */
+  if(NATIVE_AD&&typeof NATIVE_AD.shareText=="function"){try{await NATIVE_AD.shareText({title:qT("ميقات","Meeqat"),text:abtText()});return}catch(e){}}
+  try{if(navigator.share){await navigator.share({title:qT("ميقات","Meeqat"),text:abtText()});return}}catch(e){if(e&&e.name==="AbortError")return}
+  abtCopy();
+}
 /* ===== نسخة احتياطية محلية: حفظ واستيراد ===== */
 function bkToast(msg){
   let t=document.getElementById("bkt");if(!t){t=document.createElement("div");t.id="bkt";t.className="bkt";document.body.appendChild(t)}
@@ -1733,6 +1761,7 @@ $("gear").onclick=()=>{
     card("don","☕",qT("ادعم ميقات","Support Meeqat"),qT("اشتر لنا قهوة","Buy us a coffee"),kofiBody())+
     (NATIVE_AD?card("upd","⬆️",qT("التحديثات","Updates"),updSum(),updBody()):"")+
     '<div class="sec">البيانات</div>'+(d._rc?'<div class="toast" style="color:var(--bad);font-weight:700">⚠️ سيتم حذف كل سجل الصلوات نهائياً. للتأكيد اكتب كلمة «حذف» ثم اضغط تأكيد.</div><input id="rsw" type="text" autocomplete="off" placeholder="اكتب: حذف" style="margin-top:8px"><div class="two" style="margin-top:8px"><button class="btn dng cf" id="rst2" style="margin-top:0;opacity:.45" disabled>تأكيد الحذف</button><button class="btn g" id="rsx" style="margin-top:0">إلغاء</button></div>':'<button class="btn dng" id="rst" style="margin-top:0">🗑 حذف وتصفير سجل الصلوات السابقة</button>')+'<div class="toast">يحذف كل ما سجّلته من الصلوات السابقة والفائتة والنقاط ليبدأ العدّ من الصفر. إعداداتك لا تتغيّر، ولا يمكن التراجع.</div>'+
+    card("abt","ℹ️",qT("عن ميقات","About Meeqat"),qT("التعريف بالتطبيق ومشاركة آخر نسخة","About the app & share the latest version"),abtBody())+
     '<div class="vb" id="vb"></div></div></div><div class="fs-f"><div class="fs-in"><button class="btn" id="sv">حفظ التغييرات</button></div></div>');
     $("sheet").classList.add("full");$("ov").classList.add("full");
     const sc1=document.querySelector(".fs-b");if(sc1)sc1.scrollTop=top;
@@ -1752,6 +1781,7 @@ $("gear").onclick=()=>{
     const ps=ev.target.closest("[data-ps]");if(ps&&NATIVE_AD){try{NATIVE_AD.openSettings({type:ps.dataset.ps}).catch(()=>{})}catch(e){}return}
     if(id=="psr"){permFill();return}
     if(id=="upc"){updManual();return}if(id=="upd"){updDownload(updPending());return}if(ev.target.closest("#kofi")){kofiOpen();return}
+    if(ev.target.closest("#abs")){abtShare();return}if(ev.target.closest("#abc")){abtCopy();return}if(ev.target.closest("#abw")){abtOpen("https://wa.me/?text="+encodeURIComponent(abtText()));return}if(ev.target.closest("#abg")){abtOpen("https://t.me/share/url?url="+encodeURIComponent(ABT_URL)+"&text="+encodeURIComponent(abtText().replace(ABT_URL,"").trim()));return}
     if(id=="pv"||id=="pv2"||id.slice(0,3)=="pv_"){
       if(PVID==id){stopSound();if(id=="pv")closeAdhan(false);return}
       grab();
