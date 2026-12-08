@@ -1076,6 +1076,30 @@ function nativeWidget(){
     tt.forEach(p=>items.push({t:+p.s,k:p.k,n:p.n,tm:fmt(p.s),d:dk}))}
   try{NATIVE_AD.setWidgetData({data:trObj({next:"الصلاة القادمة",today:"مواقيت اليوم",sun:"الشروق",tr:wtP(S.wtr),days,items})}).catch(()=>{})}catch(e){}
 }
+/* تفعيل الودجت: طلب إضافته من النظام إلى الشاشة الرئيسية + مزامنة الشفافية المعدّلة من الودجت نفسه */
+function wpinUI(d){
+  if(!d._wp)return '<button class="btn" id="wpin" style="margin-top:8px">➕ '+qT("تفعيل الودجت في الشاشة الرئيسية","Add a widget to the home screen")+'</button><div class="toast" id="wpts"></div>';
+  return '<div class="row"><label>'+qT("اختر الودجت","Choose a widget")+'</label></div><button class="btn g" id="wpin_prayer" style="margin-top:0">⏳ '+qT("الصلاة القادمة والوقت المتبقي","Next prayer & countdown")+'</button><button class="btn g" id="wpin_today" style="margin-top:8px">📅 '+qT("مواقيت اليوم","Today's prayer times")+'</button><button class="btn g" id="wpin_x" style="margin-top:8px">'+qT("إلغاء","Cancel")+'</button><div class="toast" id="wpts"></div>';
+}
+async function wpinGo(type){
+  const say=t=>{const e=document.getElementById("wpts");if(e)e.textContent=t};
+  try{
+    const r=await NATIVE_AD.pinWidget({type});
+    if(r&&r.supported&&r.requested)say(qT("ظهر طلب من النظام: وافق عليه ليُضاف الودجت تلقائياً في أول مكان فارغ بالشاشة الرئيسية. إن طلب منك اللانشر اختيار المكان فاسحبه إلى المكان المناسب.","The system is asking you to confirm: approve it and the widget is placed in the first free spot on your home screen. If your launcher asks you to choose the spot, drag it where you like."));
+    else say(qT("هذا الجهاز أو اللانشر لا يدعم الإضافة التلقائية. أضفه يدوياً: اضغط مطوّلاً على مكان فارغ في الشاشة الرئيسية ← الودجات ← ميقات.","This device or launcher doesn't support automatic adding. Add it manually: long-press an empty spot on the home screen → Widgets → Meeqat."));
+  }catch(e){say(qT("تعذّر طلب إضافة الودجت. أضفه يدوياً من قائمة الودجات في الشاشة الرئيسية.","Couldn't request the widget. Add it manually from the home-screen Widgets list."))}
+}
+async function pullWidgetTr(){
+  if(!NATIVE_AD||!NATIVE_AD.getWidgetTr)return;
+  try{
+    const r=await NATIVE_AD.getWidgetTr();
+    if(r&&r.dirty&&r.tr>=0){
+      S.wtr=wtP(r.tr);save();await NATIVE_AD.ackWidgetTr();NWSIG="";nativeWidget();
+      const sl=document.getElementById("wtr"),lb=document.getElementById("wtr_v");
+      if(sl)sl.value=S.wtr;if(lb)lb.textContent=S.wtr+"%";
+    }
+  }catch(e){}
+}
 /* صور مشاهد البطاقة العلوية للودجت: تُرسم مرة واحدة من نفس heroScene وتُحفظ في الجانب الأصلي، ويختار الودجت المشهد المناسب لوقت الصلاة */
 const WSC_VER="1";let WSCB=false;
 async function nativeScenes(){
@@ -1766,7 +1790,7 @@ $("gear").onclick=()=>{
     card("snd","🔊","تنبيه وقت الصلاة",(d.notif?((SNDS.find(x=>x[0]==d.snd)||[0,""])[1])+" · مفعّلة":"التنبيهات متوقفة"),'<div class="row"><label>تنبيهات أوقات الصلاة</label><button class="sw '+(d.notif?"on":"")+'" id="nt"></button></div>'+(d.notif?'':'<div class="toast" style="margin-top:0">التنبيهات متوقفة: لن يصدر أي صوت أو إشعار عند دخول وقت الصلاة.</div>')+(d.notif?('<div class="row"><label>صوت التنبيه</label></div><select id="sd">'+SNDS.map(s=>'<option value="'+s[0]+'" '+(d.snd==s[0]?"selected":"")+'>'+s[1]+'</option>').join("")+'</select>'+(d.snd=="custom"?'<div class="row"><label>'+(d.sndName?("الملف: "+d.sndName):"لم يُختر ملف بعد")+'</label></div><input type="file" id="sf" accept="audio/*">':"")+(d.snd!="off"?volUI("vl_snd",volPct(d.vol)):"")+'<button class="btn g pvb'+(PVID=="pv"?" on":"")+'" id="pv" style="margin-top:8px">'+pvLabel(PVID=="pv")+'</button>'+(d.snd!="off"?'<div class="row"><label>تفعيل التنبيه لكل صلاة</label></div>'+NAMES.map(n=>'<div class="row"><label>'+n[1]+'</label><button class="sw '+((d.pm||{})[n[0]]!==false?"on":"")+'" id="pm_'+n[0]+'"></button></div>').join(""):"")):""))+
     card("pre","⏰","تنبيهات قبل الصلاة وعدم التسجيل",(d.pre?d.pre+" دقيقة قبل الصلاة":"بدون تنبيه قبل الصلاة"),'<div class="row"><label>تنبيه قبل الصلاة</label></div><select id="pr">'+[0,5,10,15,20].map(m=>'<option value="'+m+'" '+((d.pre||0)==m?"selected":"")+'>'+(m?m+" دقيقة قبل الصلاة":"بدون")+'</option>').join("")+'</select>'+((d.pre||0)>0?('<div class="row"><label>نغمة التنبيه قبل الصلاة</label></div><select id="sp">'+PRESND.map(s=>'<option value="'+s[0]+'" '+(d.sndPre==s[0]?"selected":"")+'>'+s[1]+'</option>').join("")+'</select>'+(d.sndPre=="custom"?'<div class="row"><label>'+(d.sndPreName?("الملف: "+d.sndPreName):"لم يُختر ملف بعد")+'</label></div><input type="file" id="sf2" accept="audio/*">':"")+(d.sndPre!="off"?volUI("vl_pre",volPct(d.volPre)):"")+'<button class="btn g pvb'+(PVID=="pv2"?" on":"")+'" id="pv2" style="margin-top:8px">'+pvLabel(PVID=="pv2")+'</button>'):"")+postSndUI(d)+'<div class="toast">🔔 تذكير تلقائي إن لم تسجّل الصلاة: بعد 20 دقيقة، بعد ساعة، وقبل انتهاء وقتها بـ 10 دقائق</div>')+
     card("bg","📱",NATIVE_AD?"الأذونات":"التشغيل في الخلفية",(d.ka!==false?"التشغيل في الخلفية مفعّل":"التشغيل في الخلفية متوقف"),'<div class="row"><label>إبقاء التنبيه يعمل في الخلفية</label><button class="sw '+(d.ka!==false?"on":"")+'" id="kab"></button></div><div class="toast">يشغّل صوتاً صامتاً غير مسموع ليبقى المتصفح نشطاً وقت الأذان (قد يظهر إشعار وسائط، ويستهلك بطارية أكثر قليلاً)</div>'+(NATIVE_AD?'<div class="row"><label>إيقاف الصوت بقلب الجوال على وجهه</label><button class="sw '+(d.flip!==false?"on":"")+'" id="flp"></button></div><div class="toast" style="margin-top:0">عند قلب الهاتف على وجهه يتوقف الأذان ونغمات التنبيه فوراً.</div>':"")+(NATIVE_AD?'<div class="row"><label>صلاحيات الأذان على أندرويد</label></div><div class="toast" style="margin-top:0">فعّلها ليظهر الأذان فوق التطبيقات والشاشة المقفلة.</div><div id="pmx" class="pmx">جارٍ قراءة الحالة…</div>':""))+
-    (NATIVE_AD?card("wdg","🖼️",qT("الودجت","Widget"),qT("الشفافية: ","Transparency: ")+wtP(d.wtr)+"%",'<div class="row"><label>'+qT("شفافية خلفية الودجت","Widget background transparency")+'</label><b id="wtr_v">'+wtP(d.wtr)+'%</b></div><input type="range" class="vlr" id="wtr" min="0" max="100" step="5" value="'+wtP(d.wtr)+'"><div class="toast">'+qT("0% = خلفية الودجت واضحة بالكامل، وكلما زادت النسبة صارت أشفّ. يظهر التغيير في الودجت بعد حفظ التغييرات.","0% = fully opaque widget background; higher values make it more transparent. The change appears on the widget after saving.")+'</div>'):"")+
+    (NATIVE_AD?card("wdg","🖼️",qT("الودجت","Widget"),qT("الشفافية: ","Transparency: ")+wtP(d.wtr)+"%",'<div class="row"><label>'+qT("شفافية خلفية الودجت","Widget background transparency")+'</label><b id="wtr_v">'+wtP(d.wtr)+'%</b></div><input type="range" class="vlr" id="wtr" min="0" max="100" step="5" value="'+wtP(d.wtr)+'"><div class="toast">'+qT("0% = خلفية الودجت واضحة بالكامل، وكلما زادت النسبة صارت أشفّ. يظهر التغيير في الودجت بعد حفظ التغييرات. ويمكنك أيضاً تعديلها مباشرة من الودجت بالضغط على أيقونة ◐.","0% = fully opaque widget background; higher values make it more transparent. The change appears on the widget after saving. You can also change it directly from the widget by tapping the ◐ icon.")+'</div>'+wpinUI(d)):"")+
     card("don","☕",qT("ادعم ميقات","Support Meeqat"),qT("اشتر لنا قهوة","Buy us a coffee"),kofiBody())+
     (NATIVE_AD?card("upd","⬆️",qT("التحديثات","Updates"),updSum(),updBody()):"")+
     card("abt","ℹ️",qT("معلومات ومشاركة ميقات","Meeqat info & sharing"),qT("التعريف بالتطبيق ومشاركة آخر نسخة","About the app & share the latest version"),abtBody())+
@@ -1801,6 +1825,8 @@ $("gear").onclick=()=>{
       playSound(k,slot);pvStart(id,k);return
     }if(id=="cl"){stopSound();closeSheet()}if(id=="ap"&&NATIVE_AD){permSheet();return}
     if(id=="rst"){grab();d._rc=1;draw();$("rsw")&&$("rsw").focus()}
+    if(id=="wpin"||id=="wpin_x"){grab();d._wp=id=="wpin"?1:0;draw();return}
+    if(id=="wpin_prayer"||id=="wpin_today"){grab();d._wp=0;draw();wpinGo(id=="wpin_today"?"today":"prayer");return}
     if(id=="rsx"){grab();d._rc=0;draw()}
     if(id=="rst2"){const w=$("rsw");if(!w||!/^(حذف|delete)$/i.test(w.value.trim()))return;d._rc=0;S.log={};save();TD="";render();draw();$("ts")&&($("ts").textContent="تم حذف سجل الصلوات، البداية من الصفر ✓")}if(id=="pf_gs")return;if(id=="am"){grab();d.mode=d.mode=="auto"?"manual":"auto";draw();if(d.mode=="auto")$("gl").click()}
     if(id.slice(0,3)=="pm_"){grab();const k=id.slice(3);d.pm=Object.assign({},d.pm);d.pm[k]=(d.pm[k]===false);draw()}if(id=="kab"){grab();d.ka=(d.ka===false);draw()}if(id=="flp"){grab();d.flip=(d.flip===false);draw()}
@@ -1969,11 +1995,11 @@ async function notify(t,o){t=trEN(t);o=trObj(o);o=Object.assign({tag:t,renotify:
   try{new Notification(t,o)}catch(e){}
   try{if(o.vibrate&&navigator.vibrate)navigator.vibrate(o.vibrate)}catch(e){}}
 if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}}
-document.addEventListener("visibilitychange",()=>{if(!document.hidden){try{ensure();NSIG="";nativeSchedule()}catch(e){}try{permFill()}catch(e){}try{ac().resume()}catch(e){}try{tick()}catch(e){}try{kaSync()}catch(e){}}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){try{ensure();NSIG="";nativeSchedule()}catch(e){}try{pullWidgetTr()}catch(e){}try{permFill()}catch(e){}try{ac().resume()}catch(e){}try{tick()}catch(e){}try{kaSync()}catch(e){}}});
 if(NATIVE_AD)setInterval(()=>{try{NATIVE_AD.state().then(st=>{const w=document.getElementById("aw"),open=!!(w&&w.classList.contains("on"));
   if(st&&st.playing){if(!open&&st.key!==NDIS){const p=T.find(x=>x.k===st.key);if(p)showAdhan(p,S.snd,true)}}
   else{NDIS="";if(open&&NATWIN)closeAdhan(false)}}).catch(()=>{})}catch(e){}},1000);
-if(NATIVE_AD)updCur().then(()=>{const e=document.getElementById("splv");if(e&&UCUR>82){e.textContent="V"+VNAME(UCUR);e.classList.add("on")}}).catch(()=>{});setTimeout(()=>{const p=document.getElementById("spl");if(p){p.classList.add("off");setTimeout(()=>p.remove(),700)}},1100);if(NATIVE_AD)setTimeout(()=>{try{ensureNotifPerm()}catch(e){}},2500);if(NATIVE_AD){updCur().then(()=>{updDot();updBubble()}).catch(()=>{});setTimeout(()=>{try{updAuto(true)}catch(e){}},1200);setTimeout(()=>{try{wnAuto()}catch(e){}},2300);document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(()=>{try{updAuto()}catch(e){}},1500)})}render();if(S.notif)showUb();setInterval(tick,1000);document.addEventListener("click",()=>{try{ac().resume()}catch(e){}});
+if(NATIVE_AD)pullWidgetTr();if(NATIVE_AD)updCur().then(()=>{const e=document.getElementById("splv");if(e&&UCUR>82){e.textContent="V"+VNAME(UCUR);e.classList.add("on")}}).catch(()=>{});setTimeout(()=>{const p=document.getElementById("spl");if(p){p.classList.add("off");setTimeout(()=>p.remove(),700)}},1100);if(NATIVE_AD)setTimeout(()=>{try{ensureNotifPerm()}catch(e){}},2500);if(NATIVE_AD){updCur().then(()=>{updDot();updBubble()}).catch(()=>{});setTimeout(()=>{try{updAuto(true)}catch(e){}},1200);setTimeout(()=>{try{wnAuto()}catch(e){}},2300);document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(()=>{try{updAuto()}catch(e){}},1500)})}render();if(S.notif)showUb();setInterval(tick,1000);document.addEventListener("click",()=>{try{ac().resume()}catch(e){}});
 if(S.mode=="auto"&&navigator.geolocation){try{navigator.geolocation.getCurrentPosition(p=>{S.lat=p.coords.latitude;S.lng=p.coords.longitude;S.city="موقعي الحالي";save();TD="";render();locName(S.lat,S.lng).then(n=>{S.locName=n;if(S.mAuto){const df=ccDefaults(LOC_CC);if(df){S.method=df.method;S.asr=df.asr}}save();TD="";render()})},()=>{},{timeout:8000})}catch(e){}}
 </script>
 </body>
