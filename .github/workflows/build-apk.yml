@@ -632,6 +632,8 @@ jobs:
           import android.content.Context;
           import android.content.Intent;
           import android.content.ClipData;
+          import android.content.ComponentName;
+          import android.appwidget.AppWidgetManager;
           import android.content.pm.PackageInfo;
           import android.content.SharedPreferences;
           import android.net.Uri;
@@ -740,6 +742,49 @@ jobs:
                   } catch (Exception e) {
                       call.reject(String.valueOf(e.getMessage()));
                   }
+              }
+
+              /* ---- widget: ask the system to pin a widget on the home screen ---- */
+              @PluginMethod
+              public void pinWidget(PluginCall call) {
+                  JSObject r = new JSObject();
+                  try {
+                      String type = call.getString("type", "prayer");
+                      Context c = getContext();
+                      AppWidgetManager m = AppWidgetManager.getInstance(c);
+                      if (Build.VERSION.SDK_INT >= 26 && m.isRequestPinAppWidgetSupported()) {
+                          ComponentName cn = new ComponentName(c, "today".equals(type) ? TodayWidget.class : PrayerWidget.class);
+                          boolean ok = m.requestPinAppWidget(cn, null, null);
+                          r.put("supported", true);
+                          r.put("requested", ok);
+                      } else {
+                          r.put("supported", false);
+                          r.put("requested", false);
+                      }
+                      call.resolve(r);
+                  } catch (Exception e) {
+                      call.reject(String.valueOf(e.getMessage()));
+                  }
+              }
+
+              /* transparency changed directly from the widget: the app reads it once, then acknowledges it */
+              @PluginMethod
+              public void getWidgetTr(PluginCall call) {
+                  JSObject r = new JSObject();
+                  try {
+                      SharedPreferences sp = getContext().getSharedPreferences(PrayerWidget.PREF, Context.MODE_PRIVATE);
+                      r.put("tr", sp.getInt("tr", -1));
+                      r.put("dirty", sp.getBoolean("tr_dirty", false));
+                  } catch (Exception e) { }
+                  call.resolve(r);
+              }
+
+              @PluginMethod
+              public void ackWidgetTr(PluginCall call) {
+                  try {
+                      getContext().getSharedPreferences(PrayerWidget.PREF, Context.MODE_PRIVATE).edit().putBoolean("tr_dirty", false).apply();
+                  } catch (Exception e) { }
+                  call.resolve();
               }
 
               /* ---- local backup: the user chooses where to save / which file to import ---- */
@@ -1079,7 +1124,22 @@ jobs:
               }
 
               static void saveData(Context c, String json) {
-                  c.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString("data", json).apply();
+                  android.content.SharedPreferences sp = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+                  android.content.SharedPreferences.Editor ed = sp.edit().putString("data", json);
+                  try {
+                      // a value changed from the widget wins until the app has picked it up
+                      if (!sp.getBoolean("tr_dirty", false)) {
+                          JSONObject o = new JSONObject(json);
+                          if (o.has("tr")) ed.putInt("tr", o.optInt("tr", 0));
+                      }
+                  } catch (Exception e) { }
+                  ed.apply();
+              }
+
+              static void setTrFromWidget(Context c, int v) {
+                  if (v < 0) v = 0;
+                  if (v > 100) v = 100;
+                  c.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putInt("tr", v).putBoolean("tr_dirty", true).apply();
               }
 
               static void refreshAll(Context c) {
@@ -1157,6 +1217,7 @@ jobs:
                   int imm = Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0;
                   PendingIntent pi = PendingIntent.getActivity(c, 77, open, PendingIntent.FLAG_UPDATE_CURRENT | imm);
                   rv.setOnClickPendingIntent(R.id.w_root, pi);
+              rv.setOnClickPendingIntent(R.id.w_tr, TrActivity.pending(c, 91));
                   for (int wid : ids) {
                       try {
                           Bitmap bg = WidgetBg.make(c, m, wid, now, 250, 110);
@@ -1358,6 +1419,7 @@ jobs:
                   int imm = Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0;
                   PendingIntent pi = PendingIntent.getActivity(c, 79, open, PendingIntent.FLAG_UPDATE_CURRENT | imm);
                   rv.setOnClickPendingIntent(R.id.d_root, pi);
+              rv.setOnClickPendingIntent(R.id.d_tr, TrActivity.pending(c, 92));
                   for (int wid : ids) {
                       try {
                           Bitmap bg = WidgetBg.make(c, m, wid, now, 180, 200);
@@ -1454,7 +1516,7 @@ jobs:
                       } catch (Exception e) {
                           root = new JSONObject();
                       }
-                      int tr = root.optInt("tr", 0);
+                      int tr = c.getSharedPreferences(PrayerWidget.PREF, Context.MODE_PRIVATE).getInt("tr", root.optInt("tr", 0));
                       if (tr < 0) tr = 0;
                       if (tr > 100) tr = 100;
                       float op = 1f - tr / 100f;
@@ -1530,6 +1592,175 @@ jobs:
               }
           }
           JAVA_10
+          cat > $D/TrActivity.java <<'JAVA_11'
+          package com.murhaf.meeqat;
+
+          import android.app.Activity;
+          import android.app.PendingIntent;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.content.res.ColorStateList;
+          import android.graphics.Color;
+          import android.graphics.Typeface;
+          import android.graphics.drawable.ColorDrawable;
+          import android.graphics.drawable.GradientDrawable;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.view.Gravity;
+          import android.view.View;
+          import android.view.ViewGroup;
+          import android.widget.LinearLayout;
+          import android.widget.SeekBar;
+          import android.widget.TextView;
+          import org.json.JSONObject;
+
+          /** Small dialog opened from the widget's transparency icon: changes the widget background transparency live. */
+          public class TrActivity extends Activity {
+              private long lastRefresh = 0;
+              private TextView val;
+
+              static PendingIntent pending(Context c, int code) {
+                  Intent in = new Intent(c, TrActivity.class);
+                  in.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                  int imm = Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0;
+                  return PendingIntent.getActivity(c, code, in, PendingIntent.FLAG_UPDATE_CURRENT | imm);
+              }
+
+              @Override
+              protected void onCreate(Bundle b) {
+                  super.onCreate(b);
+                  boolean ar = true;
+                  int cur = 0;
+                  try {
+                      SharedPreferences sp = getSharedPreferences(PrayerWidget.PREF, Context.MODE_PRIVATE);
+                      JSONObject root = new JSONObject(sp.getString("data", "{}"));
+                      ar = "الصلاة القادمة".equals(root.optString("next", "الصلاة القادمة"));
+                      cur = sp.getInt("tr", root.optInt("tr", 0));
+                  } catch (Exception e) { }
+                  if (cur < 0) cur = 0;
+                  if (cur > 100) cur = 100;
+                  cur = Math.round(cur / 5f) * 5;
+
+                  float d = getResources().getDisplayMetrics().density;
+                  int pad = (int) (20 * d);
+
+                  LinearLayout box = new LinearLayout(this);
+                  box.setOrientation(LinearLayout.VERTICAL);
+                  box.setLayoutDirection(ar ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+                  box.setPadding(pad, pad, pad, pad);
+                  GradientDrawable bg = new GradientDrawable();
+                  bg.setColor(0xFF04382C);
+                  bg.setCornerRadius(22 * d);
+                  bg.setStroke((int) Math.max(1, d), 0x66E3C07A);
+                  box.setBackground(bg);
+
+                  TextView title = new TextView(this);
+                  title.setText(ar ? "شفافية الودجت" : "Widget transparency");
+                  title.setTextColor(0xFFE3C07A);
+                  title.setTextSize(17);
+                  title.setTypeface(Typeface.DEFAULT_BOLD);
+                  title.setGravity(Gravity.CENTER_HORIZONTAL);
+                  box.addView(title, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+                  val = new TextView(this);
+                  val.setText(cur + "%");
+                  val.setTextColor(Color.WHITE);
+                  val.setTextSize(24);
+                  val.setTypeface(Typeface.DEFAULT_BOLD);
+                  val.setGravity(Gravity.CENTER_HORIZONTAL);
+                  val.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+                  val.setTextDirection(View.TEXT_DIRECTION_LTR);
+                  LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                  vp.topMargin = (int) (8 * d);
+                  box.addView(val, vp);
+
+                  SeekBar sb = new SeekBar(this);
+                  sb.setMax(20);
+                  sb.setProgress(cur / 5);
+                  sb.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+                  ColorStateList gold = ColorStateList.valueOf(0xFFE3C07A);
+                  sb.setProgressTintList(gold);
+                  sb.setThumbTintList(gold);
+                  LinearLayout.LayoutParams sp2 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                  sp2.topMargin = (int) (10 * d);
+                  box.addView(sb, sp2);
+
+                  TextView hint = new TextView(this);
+                  hint.setText(ar ? "0% = خلفية واضحة بالكامل · 100% = شفاف تماماً" : "0% = fully opaque · 100% = fully transparent");
+                  hint.setTextColor(0xB3FFFFFF);
+                  hint.setTextSize(12);
+                  hint.setGravity(Gravity.CENTER_HORIZONTAL);
+                  LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                  hp.topMargin = (int) (8 * d);
+                  box.addView(hint, hp);
+
+                  TextView done = new TextView(this);
+                  done.setText(ar ? "تم" : "Done");
+                  done.setTextColor(0xFF04382C);
+                  done.setTextSize(16);
+                  done.setTypeface(Typeface.DEFAULT_BOLD);
+                  done.setGravity(Gravity.CENTER);
+                  GradientDrawable db = new GradientDrawable();
+                  db.setColor(0xFFE3C07A);
+                  db.setCornerRadius(14 * d);
+                  done.setBackground(db);
+                  done.setPadding(0, (int) (10 * d), 0, (int) (10 * d));
+                  done.setOnClickListener(new View.OnClickListener() {
+                      @Override
+                      public void onClick(View v) {
+                          finish();
+                      }
+                  });
+                  LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                  dp.topMargin = (int) (14 * d);
+                  box.addView(done, dp);
+
+                  sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                      @Override
+                      public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
+                          val.setText((p * 5) + "%");
+                          if (fromUser) apply(p * 5, false);
+                      }
+
+                      @Override
+                      public void onStartTrackingTouch(SeekBar s) { }
+
+                      @Override
+                      public void onStopTrackingTouch(SeekBar s) {
+                          apply(s.getProgress() * 5, true);
+                      }
+                  });
+
+                  getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+                  setContentView(box);
+                  int w = (int) Math.min(getResources().getDisplayMetrics().widthPixels * 0.9f, 340 * d);
+                  getWindow().setLayout(w, ViewGroup.LayoutParams.WRAP_CONTENT);
+                  setFinishOnTouchOutside(true);
+              }
+
+              private void apply(int v, boolean force) {
+                  try {
+                      PrayerWidget.setTrFromWidget(this, v);
+                      long now = System.currentTimeMillis();
+                      if (force || now - lastRefresh > 150) {
+                          lastRefresh = now;
+                          PrayerWidget.refreshAll(this);
+                          TodayWidget.refreshAll(this);
+                      }
+                  } catch (Exception e) { }
+              }
+
+              @Override
+              protected void onStop() {
+                  try {
+                      PrayerWidget.refreshAll(this);
+                      TodayWidget.refreshAll(this);
+                  } catch (Exception e) { }
+                  super.onStop();
+              }
+          }
+          JAVA_11
       - name: Android manifest (permissions, receivers, service)
         run: |
           python3 - <<'PY'
@@ -1560,6 +1791,7 @@ jobs:
                       </intent-filter>
                       <meta-data android:name="android.appwidget.provider" android:resource="@xml/today_widget_info" />
                   </receiver>
+                  <activity android:name=".TrActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="" android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar" />
                   <service android:name=".AdhanService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
                   <provider android:name=".MeeqatFileProvider" android:authorities="${applicationId}.meeqatshare" android:exported="false" android:grantUriPermissions="true">
                       <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/meeqat_share_paths" />
@@ -1703,6 +1935,17 @@ jobs:
                       android:shadowDy="1"
                       android:shadowRadius="4"
                       android:textSize="14sp" />
+                  <ImageView
+                      android:id="@+id/w_tr"
+                      android:layout_width="28dp"
+                      android:layout_height="26dp"
+                      android:layout_marginBottom="-2dp"
+                      android:layout_marginStart="6dp"
+                      android:layout_marginTop="-2dp"
+                      android:contentDescription="الشفافية"
+                      android:padding="5dp"
+                      android:scaleType="fitCenter"
+                      android:src="@drawable/widget_tr_icon" />
               </LinearLayout>
 
               <LinearLayout
@@ -2015,6 +2258,17 @@ jobs:
                       android:shadowDy="1"
                       android:shadowRadius="4"
                       android:textSize="12sp" />
+                  <ImageView
+                      android:id="@+id/d_tr"
+                      android:layout_width="28dp"
+                      android:layout_height="26dp"
+                      android:layout_marginBottom="-2dp"
+                      android:layout_marginStart="6dp"
+                      android:layout_marginTop="-2dp"
+                      android:contentDescription="الشفافية"
+                      android:padding="5dp"
+                      android:scaleType="fitCenter"
+                      android:src="@drawable/widget_tr_icon" />
               </LinearLayout>
 
               <LinearLayout
@@ -2275,6 +2529,18 @@ jobs:
               android:updatePeriodMillis="1800000"
               android:widgetCategory="home_screen" />
           XML_6
+          cat > $R/drawable/widget_tr_icon.xml <<'XML_9'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportHeight="24"
+              android:viewportWidth="24">
+              <path
+                  android:fillColor="#E3C07A"
+                  android:pathData="M12,22c5.52,0 10,-4.48 10,-10S17.52,2 12,2 2,6.48 2,12s4.48,10 10,10zM12,20V4c4.41,0 8,3.59 8,8s-3.59,8 -8,8z" />
+          </vector>
+          XML_9
           cat > $R/xml/meeqat_share_paths.xml <<'XML_7'
           <?xml version="1.0" encoding="utf-8"?>
           <paths xmlns:android="http://schemas.android.com/apk/res/android">
