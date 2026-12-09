@@ -603,14 +603,14 @@ function stats(){
   el.innerHTML='<div class="hc'+(perReady("wk",1)?" wr":"")+'" title="'+(perReady("wk",1)?"التقرير الأسبوعي":"نقاط الأسبوع")+'"><small>الأسبوع</small><b class="'+(w<0?"neg":"")+'">'+w+'</b></div><div class="hc m'+(perReady("mo",1)?" mr"+(perReady("mo",1).miss?" mw":""):"")+'" title="'+(perReady("mo",1)?"التقرير الشهري":"نقاط الشهر")+'"><small>الشهر</small><b class="'+(mo<0?"neg":"")+'">'+mo+'</b></div>'}
 function dayDetail(k,back){
   const l=S.log[k]||{},p=k.split("-").map(Number),dt=new Date(p[0],p[1]-1,p[2]);
-  const rows=NAMES.map(n=>{const r=l[n[0]];if(!r)return '<div class="dr"><b>'+n[1]+'</b><span>لم تُسجَّل</span></div>';const o=OPTS.find(x=>x[0]==r.o);return '<div class="dr k c-'+(r.o=="miss"&&r.q?"qada":r.o)+'"><b>'+n[1]+'</b><span>'+OL(o,r)+(r.s?" + سنة":"")+(r.w?" + وتر":"")+qnote(r)+'</span>'+pt(ptsOf(r))+'</div>'}).join("")+(dhOn(k)?'<div class="dr k c-m10"><b>صلاة الضحى</b><span>تم أداؤها</span>'+pt(DUHA_PTS)+'</div>':"");
+  const rows=NAMES.map(n=>{const r=l[n[0]];if(!r)return '<div class="dr"><b>'+n[1]+'</b><span>لم تُسجَّل</span></div>';const o=OPTS.find(x=>x[0]==r.o);return '<div class="dr k c-'+(r.o=="miss"&&r.q?"qada":r.o)+'"><b>'+n[1]+'</b><span>'+OL(o,r)+SNL(r)+(r.w?" + وتر":"")+qnote(r)+'</span>'+pt(ptsOf(r))+'</div>'}).join("")+(dhOn(k)?'<div class="dr k c-m10"><b>صلاة الضحى</b><span>تم أداؤها</span>'+pt(DUHA_PTS)+'</div>':"");
   openSheet(XB+'<div class="dh"><h2>'+dt.toLocaleDateString(LOCALE,{weekday:"long",day:"numeric",month:"long",year:"numeric"})+'</h2><div class="dpt'+(score(k)<0?' neg':'')+'"><b>'+score(k)+'</b><small>نقطة</small></div></div>'+rows+(back?'<button class="btn g" id="bk">رجوع</button>':""));
   $("sheet").onclick=ev=>{if(ev.target.closest("#xc")){closeSheet();return}if(back&&ev.target.id=="bk")monthDetail(back)};
 }
 function monthDetail(ym){
   const ks=Object.keys(S.log).filter(k=>k.startsWith(ym)&&Object.keys(S.log[k]||{}).length).sort().reverse();
   const p=ym.split("-").map(Number),c={};let tot=0,sn=0,wn=0,dn=0;
-  ks.forEach(k=>{tot+=score(k);Object.values(S.log[k]).forEach(r=>{c[r.o]=(c[r.o]||0)+1;if(r.s)sn++;if(r.w)wn++});if(dhOn(k))dn++});
+  ks.forEach(k=>{tot+=score(k);Object.values(S.log[k]).forEach(r=>{c[r.o]=(c[r.o]||0)+1;if(r.s)sn++;if(r.s2)sn++;if(r.w)wn++});if(dhOn(k))dn++});
   openSheet(XB+'<div class="dh"><h2>'+new Date(p[0],p[1]-1,1).toLocaleDateString(LOCALE,{month:"long",year:"numeric"})+'</h2><div class="dpt'+(tot<0?' neg':'')+'"><b>'+tot+'</b><small>نقطة</small></div></div><div class="s" style="margin:-4px 0 10px">أيام مسجّلة: '+ks.length+'</div>'+(ks.length?OPTS.concat([["excuse"]]).filter(o=>c[o[0]]).map(o=>'<div class="dr k c-'+o[0]+'"><b>'+SH[o[0]]+'</b><span>×'+c[o[0]]+'</span></div>').join("")+(sn?'<div class="dr"><b>صلوات السنة</b><span>×'+sn+'</span></div>':"")+(wn?'<div class="dr"><b>صلاة الوتر</b><span>×'+wn+'</span></div>':"")+(dn?'<div class="dr"><b>صلاة الضحى</b><span>×'+dn+'</span></div>':"")+'<div class="s" style="margin:12px 0 8px">الأيام (اضغط لعرض التفاصيل)</div>'+ks.map(k=>{const d=new Date(+k.slice(0,4),+k.slice(5,7)-1,+k.slice(8));return '<button class="dr" data-k="'+k+'"><b>'+d.toLocaleDateString(LOCALE,{weekday:"long",day:"numeric"})+'</b><span>'+Object.keys(S.log[k]).length+' من 5</span>'+pt(score(k))+'</button>'}).join(""):'<div class="s">لا توجد صلوات مسجّلة في هذا الشهر</div>'));
   $("sheet").onclick=ev=>{if(ev.target.closest("#xc")){closeSheet();return}const b=ev.target.closest("[data-k]");if(b)dayDetail(b.dataset.k,ym)};
 }
@@ -646,7 +646,8 @@ function times(d){
 let T=[],TD="",TN=[],TP=null,VD=0;
 function ensure(){const now=new Date(),k=key(now);if(k!==TD){TD=k;VD=0;T=times(now);const tm=new Date(now.getTime()+864e5);TN=times(tm);TP=times(new Date(now.getTime()-864e5))}}
 const score=(k)=>{const l=S.log[k]||{};let s=0;for(const p of NAMES){const r=l[p[0]];if(r)s+=ptsOf(r)}return s+(dhOn(k)?DUHA_PTS:0)};
-const ptsOf=r=>{if(r.f){const o=OPTSF.find(x=>x[0]==r.o);return (r.o=="miss"&&r.q?0:(o?(r.o=="m10"&&r.l?5:o[2]):0))+(r.s?1:0)+(r.w?3:0)}const o=OPTS.find(x=>x[0]==r.o);return (r.o=="miss"&&r.q?0:(o?(r.o=="m5"&&r.l?3:o[2]):0))+(r.s?1:0)+(r.w?3:0)};
+const ptsOf=r=>{if(r.f){const o=OPTSF.find(x=>x[0]==r.o);return (r.o=="miss"&&r.q?0:(o?(r.o=="m10"&&r.l?5:o[2]):0))+(r.s?1:0)+(r.s2?1:0)+(r.w?3:0)}const o=OPTS.find(x=>x[0]==r.o);return (r.o=="miss"&&r.q?0:(o?(r.o=="m5"&&r.l?3:o[2]):0))+(r.s?1:0)+(r.s2?1:0)+(r.w?3:0)};
+const SNL=r=>r.s2?(r.s?" + سنة قبلية وبعدية":" + سنة بعدية"):(r.s?" + سنة":"");
 const OL=(o,r)=>r&&r.f?((OPTSF.find(x=>x[0]==r.o)||[0,""])[1]+(r.o=="m10"&&r.l?" (متأخرة)":"")):o?(o[0]=="m5"&&r&&r.l?"متأخراً: "+o[1]:o[1]):"";
 const DUHA_PTS=2,dhOn=k=>!!(S.dh&&S.dh[k]);
 
@@ -1232,8 +1233,8 @@ function repData(){
   const rows=NAMES.map(n=>{const r=l[n[0]],ic=ICN[n[0]]||"🕌";
     if(!r)return{n:n[1],ic,lbl:"لم تُسجَّل",p:"—",c:"none"};
     const o=OPTS.find(x=>x[0]==r.o),v=ptsOf(r);
-    return{n:n[1],ic,lbl:OL(o,r)+(r.s?" + سنة":"")+(r.w?" + وتر":"")+(r.o=="miss"&&r.q?qT(" · تم قضاؤها"," · made up"):""),p:(v>0?"+":"")+v,c:(r.o=="miss"&&r.q)?"qada":r.o}});
-  let jam=0,sn=0,wt=0,ms=0;NAMES.forEach(n=>{const r=l[n[0]];if(!r)return;if(r.o=="m10"||r.o=="m5")jam++;if(r.s)sn++;if(r.w)wt++;if(r.o=="miss"&&!r.q)ms++});
+    return{n:n[1],ic,lbl:OL(o,r)+SNL(r)+(r.w?" + وتر":"")+(r.o=="miss"&&r.q?qT(" · تم قضاؤها"," · made up"):""),p:(v>0?"+":"")+v,c:(r.o=="miss"&&r.q)?"qada":r.o}});
+  let jam=0,sn=0,wt=0,ms=0;NAMES.forEach(n=>{const r=l[n[0]];if(!r)return;if(r.o=="m10"||r.o=="m5")jam++;if(r.s)sn++;if(r.s2)sn++;if(r.w)wt++;if(r.o=="miss"&&!r.q)ms++});
   const chips=[];
   if(jam)chips.push("🕌 "+qT("جماعة","Congregation")+" ×"+jam);
   if(sn)chips.push("✨ "+qT("سنن","Sunnah")+" ×"+sn);
@@ -1490,7 +1491,7 @@ function perReady(kind,vo){
     const missList=[];if(miss>0)cur.forEach(o=>NAMES.forEach(x=>{const r=o.l[x[0]];if(r&&r.o=="miss"&&!r.q)missList.push({n:x[1],k:o.k})}));
     const n=cur.length,tot=cur.reduce((a,o)=>a+o.sc,0),pt=prv.reduce((a,o)=>a+o.sc,0),prevHas=prv.some(o=>Object.keys(o.l).length>0),prevMiss=prv.reduce((a,o)=>a+perMissed(o.l),0);
     let jam=0,sn=0,wt=0,dh=0;
-    cur.forEach(o=>{NAMES.forEach(x=>{const r=o.l[x[0]];if(!r)return;if(r.o=="m10"||r.o=="m5")jam++;if(r.s)sn++;if(r.w)wt++});if(dhOn(o.k))dh++});
+    cur.forEach(o=>{NAMES.forEach(x=>{const r=o.l[x[0]];if(!r)return;if(r.o=="m10"||r.o=="m5")jam++;if(r.s)sn++;if(r.s2)sn++;if(r.w)wt++});if(dhOn(o.k))dh++});
     const tiers=PER_TIERS[kind],t=miss>0?Object.assign({},PER_MISS,{m:"لديك "+perMissTxt(miss,0)+" لم تُقضَ بعد. لا تؤجّلها ولا تنسَها، بادر بقضائها؛ فكل فائتة تقضيها تعود نقاطها من −5 إلى 0 ويُبرئ الله بها ذمتك بإذنه.",mn:"You still have "+perMissTxt(miss,1)+" to make up. Do not postpone or forget them — each one you make up brings its points from −5 back to 0, God willing."}):(tiers.find(x=>tot>=x.dm*n)||tiers[tiers.length-1]),bestDay=cur.reduce((b,o)=>o.sc>b.sc?o:b,cur[0]),diff=tot-pt;
     const pf=S.prof||{},nm=String(pf.name||"").trim(),ag=ageOf(pf.birth),who=[nm,ag!=null?ageTxt(ag):""].filter(Boolean).join(" · ");
     const f=dt=>dt.toLocaleDateString(LOCALE,{day:"numeric",month:"long"});
@@ -1648,7 +1649,7 @@ function render(){
   let cur=-1;T.forEach((p,i)=>{if(now>=p.s)cur=i});
   $("list").innerHTML=VD?pastList(now):T.map((p,i)=>{
     const open=now>=p.s,r=log[p.k];let cc="",badge='<span class="pt none">—</span>',sub=open?(i==cur?"الوقت الآن · اضغط للتسجيل":"اضغط للتسجيل"):"لم يحن الوقت بعد";
-    if(r){const v=ptsOf(r),o=OPTS.find(x=>x[0]==r.o);badge='<span class="pt '+(v<0?"neg":"")+'">'+(v>0?"+":"")+v+'</span>';sub=OL(o,r)+(r.s?" + سنة":"")+(r.w?" + وتر":"")+qnote(r)+(r.o=="miss"&&!r.q?" · اضغط لقضائها (+1)":"")+(r.o==="excuse"?(r.xe?qT(" · حتى "," · until ")+fd(r.xe):"")+(open?qT(" · اضغط للإلغاء"," · tap to cancel"):""):"");cc=" k c-"+(r.o=="miss"&&r.q?"qada":r.o)}
+    if(r){const v=ptsOf(r),o=OPTS.find(x=>x[0]==r.o);badge='<span class="pt '+(v<0?"neg":"")+'">'+(v>0?"+":"")+v+'</span>';sub=OL(o,r)+SNL(r)+(r.w?" + وتر":"")+qnote(r)+(r.o=="miss"&&!r.q?" · اضغط لقضائها (+1)":"")+(r.o==="excuse"?(r.xe?qT(" · حتى "," · until ")+fd(r.xe):"")+(open?qT(" · اضغط للإلغاء"," · tap to cancel"):""):"");cc=" k c-"+(r.o=="miss"&&r.q?"qada":r.o)}
     return '<button class="p '+(i==cur?"cur":"")+(open?"":" lock")+cc+'" data-i="'+i+'"><span class="ic'+(p.k=="isha"?" nt":"")+'">'+pIcon(p.k,26)+'</span><div class="n"><b>'+p.n+'</b><small>'+sub+'</small></div><span class="t">'+fmt(p.s)+'</span>'+badge+'</button>'+(i==0?(()=>{const so=now>=p.sr,dd=dhOn(k),ex=T[1]&&now>=T[1].s,lk=!so||ex;return '<button class="p sr'+(lk?" lock":"")+(dd?" k c-m10":"")+'" data-d="1"><span class="ic">'+pIcon("sunrise",26)+'</span><div class="n"><b>الشروق</b><small>'+(dd?"تم أداء صلاة الضحى":!so?"لم يحن الوقت بعد":ex?"فات وقت صلاة الضحى":"اضغط لتسجيل صلاة الضحى (+2)")+'</small></div><span class="t">'+fmt(p.sr)+'</span>'+(dd?'<span class="pt">+2</span>':'<span class="pt none">—</span>')+'</button>'})():"")}).join("");
   const sc=score(VD?key(vday(now)):k);$("sc").textContent=sc;$("rg").style.strokeDashoffset=238.8*(1-Math.max(0,Math.min(1,sc/55)));try{if(VD)ringPast(sc);else ringState(sc,now,log)}catch(e){}
   const nx=T.findIndex(p=>p.s>now);
@@ -1706,10 +1707,10 @@ $("list").addEventListener("click",e=>{
   const m5late=()=>!early()&&!(r.o=="m5"&&!r.l);
   const jl=()=>!early()&&!(r.o=="m10"&&!r.l&&r.f);
   const pv_=o=>fem&&o[0]=="m10"&&jl()?"+5":(o[0]=="m5"&&m5late()?"+3":(o[2]>0?"+":"")+o[2]);
-  let sel=lock?"qada":r.o,sn=r.s,wt=r.w||0,st=ovr?4:0;
+  let sel=lock?"qada":r.o,sn=r.s,sn2=0,wt=r.w||0,st=ovr?4:0;
   const HD='<h2 class="hx"><span>صلاة '+p.n+'</span><button class="xx" id="xc" aria-label="إغلاق"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></h2>';
   const draw=()=>{
-    if(st==1||st==2){const w=st==2;openLog(HD+'<div style="font-weight:700;font-size:17px;margin:6px 0 14px;color:var(--tx)">'+(w?qT("هل صليت الوتر؟","Did you pray Witr?"):qT("هل صليت السنة؟","Did you pray the sunnah?"))+'</div><button class="o" data-a="1"><span>'+qT("نعم","Yes")+'</span><em>'+(w?"+3":"+1")+'</em></button><button class="o" data-a="0"><span>'+qT("لا","No")+'</span></button>');return}
+    if(st==1||st==2||st==5){const w=st==2,hn=w?qT("(ركعة أو 3 ركع، آخر صلاة في اليوم)","(1 or 3 rak'ahs, the last prayer of the day)"):st==5?qT("(ركعتان بعد الفرض)","(2 rak'ahs after the obligatory prayer)"):p.k=="fajr"?qT("(ركعتان قبل الفرض)","(2 rak'ahs before the obligatory prayer)"):p.k=="dhuhr"?qT("(4 ركع قبل الفرض)","(4 rak'ahs before the obligatory prayer)"):qT("(ركعتان بعد الفرض)","(2 rak'ahs after the obligatory prayer)");openLog(HD+'<div style="font-weight:700;font-size:17px;margin:6px 0 14px;color:var(--tx)">'+(w?qT("هل صليت الوتر؟","Did you pray Witr?"):qT("هل صليت السنة؟","Did you pray the sunnah?"))+' <small style="font-weight:400;font-size:12.5px;color:var(--mut)">'+hn+'</small></div><button class="o" data-a="1"><span>'+qT("نعم","Yes")+'</span><em>'+(w?"+3":"+1")+'</em></button><button class="o" data-a="0"><span>'+qT("لا","No")+'</span></button>');return}
     if(st==4){openLog(HD+'<div style="font-weight:700;font-size:17px;margin:6px 0 10px;color:var(--bad)">'+qT("⚠️ تنبيه وتعهّد","⚠️ Warning and pledge")+'</div><div class="toast">'+qT("انتهى وقت هذه الصلاة، وهذه النافذة مخصّصة فقط لتصحيح تسجيلٍ نسيتَه أو أخطأتَ فيه سهواً، وليست لزيادة النقاط. فاتّقِ الله ولا تسجّل إلا ما أدّيتَه فعلاً.","This prayer's time has ended. This window is only for correcting a record you forgot or got wrong by mistake — not for adding points. Fear Allah and record only what you actually prayed.")+'</div><div class="toast" style="font-weight:700">'+qT("أحلف بالله العظيم أنّ الحالة التي سأختارها الآن هي الحالة الصحيحة التي أدّيتُ بها هذه الصلاة فعلاً، وأنّي نسيتُ تسجيلها كما هي سهواً.","I swear by Allah, the Almighty, that the status I am about to choose is how I truly prayed this prayer, and that I forgot to record it correctly by mistake.")+'</div><button class="btn" id="pok">'+qT("أُقِرّ وأحلف بالله على ذلك","I affirm and swear by Allah")+'</button><button class="btn g" id="pbk">'+qT("تراجع","Cancel")+'</button>');return}
     if(st==3){openLog(HD+'<div class="toast">'+qT("ستتحول بقية صلوات اليوم وسبعة أيام كاملة بعده إلى «عذر شرعي» (0 نقطة)، ويمكنك إلغاؤه في أي وقت.","The rest of today\'s prayers and the next 7 full days will be marked as a religious excuse (0 points). You can cancel it any time.")+'</div><button class="btn" id="xok">'+qT("تأكيد","Confirm")+'</button><button class="btn g" id="xbk">'+qT("رجوع","Back")+'</button>');return}
     openLog(HD+'<div class="s"'+(!lock&&!early()?' style="display:none"':'')+'>'+(lock?(fem?qT("فاتك وقتها، ويمكنك تسجيلها قضاءً (+1 نقطة) أو عذراً شرعياً (0 نقطة)","Its time has passed. You can log it as made-up (+1 point) or as a religious excuse (0 points)"):"فاتك وقتها، ويمكنك تسجيلها قضاءً فقط (+1 نقطة)"):ovr?qT("تعديل التسجيل · كيف أدّيتها؟","Edit record · how did you pray?"):early()?fmt(p.s)+' · كيف أدّيتها؟':"")+'</div>'+(lock?LST.filter(o=>o[0]=="qada"||o[0]=="excuse"):LST.filter(o=>o[0]!="excuse"&&okOpt(o)&&!(!ovr&&o[0]=="late"&&early()&&r.o!="late")&&!(inTime()&&(o[0]=="qada"||o[0]=="miss")&&o[0]!=r.o))).map(o=>'<button class="o c-'+o[0]+' '+(o[2]<0?"bad ":"")+(sel==o[0]?"sel":"")+'" data-o="'+o[0]+'"><span>'+(!ovr&&(o[0]=="m3"&&early()||o[0]=="late")?(fem?"منفردة":"منفرداً"):o[1])+(o[0]=="late"&&!early()||o[0]=="m5"&&m5late()||fem&&o[0]=="m10"&&jl()?"*":"")+'</span><em>'+pv_(o)+'</em></button>').join("")+(!early()&&!lock?'<div class="s" style="margin:6px 0">'+(fem?"* مضى أكثر من 60 دقيقة على دخول الوقت، فلم يعد متاحاً «منفردة على وقتها»، وبسبب التأخر أكثر من ساعة على دخول الوقت تنخفض العلامات.":"* مضى أكثر من 60 دقيقة على دخول الوقت، فلم يعد متاحاً «جماعة في المسجد» و«منفرداً على وقتها»، وبسبب التأخر أكثر من ساعة على دخول الوقت تنخفض العلامات.")+'</div>':"")+(r.o&&r.o!="miss"?'<button class="btn g" id="clr">مسح التسجيل</button>':""))
@@ -1721,7 +1722,7 @@ $("list").addEventListener("click",e=>{
     if(!sel)return;
     if(sel=="excuse"&&fem){excStart(k,+b.dataset.i);AMK="";save();closeSheet();render();return}
     if(stale()){sel=null;st=0;draw();return}
-    S.log[k]=S.log[k]||{};S.log[k][p.k]=lock?{o:"qada",s:0,w:0,qt:Date.now()}:(ovr&&(sel=="qada"||sel=="miss"))?(sel=="qada"?{o:"qada",s:0,w:0,qt:Date.now()}:{o:"miss",s:0,w:0}):Object.assign({o:sel,s:sn,w:p.k=="isha"?wt:0},fem?{f:1}:{},sel=="m5"&&m5late()?{l:1}:{},fem&&sel=="m10"&&jl()?{l:1}:{});
+    S.log[k]=S.log[k]||{};S.log[k][p.k]=lock?{o:"qada",s:0,w:0,qt:Date.now()}:(ovr&&(sel=="qada"||sel=="miss"))?(sel=="qada"?{o:"qada",s:0,w:0,qt:Date.now()}:{o:"miss",s:0,w:0}):Object.assign({o:sel,s:sn,w:p.k=="isha"?wt:0},p.k=="dhuhr"&&sn2?{s2:1}:{},fem?{f:1}:{},sel=="m5"&&m5late()?{l:1}:{},fem&&sel=="m10"&&jl()?{l:1}:{});
     save();closeSheet();render()
   };
   $("sheet").onclick=ev=>{
@@ -1731,7 +1732,7 @@ $("list").addEventListener("click",e=>{
     if(ev.target.closest("#xbk")){sel=lock?"qada":r.o;st=0;draw();return}
     if(ev.target.closest("#xok")){commit();return}
     const a=ev.target.closest("[data-a]");
-    if(a){const v=a.dataset.a=="1"?1:0;if(st==1){sn=v;if(p.k=="isha"){st=2;draw()}else commit();return}if(st==2){wt=v;commit()}return}
+    if(a){const v=a.dataset.a=="1"?1:0;if(st==1){sn=v;if(p.k=="isha"){st=2;draw()}else if(p.k=="dhuhr"){st=5;draw()}else commit();return}if(st==5){sn2=v;commit();return}if(st==2){wt=v;commit()}return}
     const o=ev.target.closest(".o[data-o]");
     if(o){
       if(o.classList.contains("dis"))return;
@@ -1739,7 +1740,7 @@ $("list").addEventListener("click",e=>{
       if(stale()){sel=null;st=0;draw();return}
       if(sel=="excuse"){st=3;draw();return}
       if(lock||(ovr&&(sel=="qada"||sel=="miss"))){commit();return}
-      sn=0;wt=0;st=1;draw();return
+      sn=0;sn2=0;wt=0;if(p.k=="asr"){commit();return}st=1;draw();return
     }
     if(ev.target.id=="clr"){delete S.log[k][p.k];AMK="";save();closeSheet();render()}
   };
@@ -1846,7 +1847,7 @@ function pastList(now){
   const dt=vday(now),vk=key(dt),log=S.log[vk]||{},tt=times(dt);
   return '<div class="s" style="text-align:center;margin:0">'+fd(vk)+' · '+qT("اسحب لليمين للعودة","Swipe left to go back")+'</div>'+tt.map((p,i)=>{
     const r=log[p.k];let cc="",badge='<span class="pt none">—</span>',sub=qT("لم تُسجَّل","Not logged");
-    if(r){const v=ptsOf(r),o=OPTS.find(x=>x[0]==r.o);badge='<span class="pt '+(v<0?"neg":"")+'">'+(v>0?"+":"")+v+'</span>';sub=OL(o,r)+(r.s?" + سنة":"")+(r.w?" + وتر":"")+qnote(r)+(r.o==="excuse"&&r.xe?qT(" · حتى "," · until ")+fd(r.xe):"");cc=" k c-"+(r.o=="miss"&&r.q?"qada":r.o)}
+    if(r){const v=ptsOf(r),o=OPTS.find(x=>x[0]==r.o);badge='<span class="pt '+(v<0?"neg":"")+'">'+(v>0?"+":"")+v+'</span>';sub=OL(o,r)+SNL(r)+(r.w?" + وتر":"")+qnote(r)+(r.o==="excuse"&&r.xe?qT(" · حتى "," · until ")+fd(r.xe):"");cc=" k c-"+(r.o=="miss"&&r.q?"qada":r.o)}
     return '<button class="p'+cc+'" type="button"><span class="ic'+(p.k=="isha"?" nt":"")+'">'+pIcon(p.k,26)+'</span><div class="n"><b>'+p.n+'</b><small>'+sub+'</small></div><span class="t">'+fmt(p.s)+'</span>'+badge+'</button>'+(i==0?(()=>{const dd=dhOn(vk);return '<button class="p'+(dd?" k c-m10":"")+'" type="button"><span class="ic">'+pIcon("sunrise",26)+'</span><div class="n"><b>الشروق</b><small>'+(dd?"تم أداء صلاة الضحى":qT("لم تُسجَّل صلاة الضحى","Duha not logged"))+'</small></div><span class="t">'+fmt(p.sr)+'</span>'+(dd?'<span class="pt">+2</span>':'<span class="pt none">—</span>')+'</button>'})():"")}).join("");
 }
 (function(){
