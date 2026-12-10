@@ -241,6 +241,8 @@ header{padding:4px 0}
 @keyframes gtf{0%{opacity:0;visibility:visible;transform:translateY(-4px)}12%{opacity:1;transform:none}85%{opacity:1;transform:none}100%{opacity:0;visibility:hidden;transform:translateY(-4px)}}
 /* رسالة «يتوفر تحديث جديد»: تبقى ظاهرة بلا اختفاء تلقائي ما دام هناك تحديث غير مثبّت */
 .gt.pin{animation:none!important;opacity:1;visibility:visible;transform:none}
+/* رسالة عامة من المطوّر (announce.json): تبقى ظاهرة حتى يفتح المستخدم الإعدادات، وتسمح بعدة أسطر */
+.gt.apin{animation:none!important;opacity:1;visibility:visible;transform:none;white-space:normal;width:max-content;max-width:min(260px,70vw);line-height:1.5}
 
 .brand h1.gr{font-size:20px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:clip}
 
@@ -895,6 +897,56 @@ function updPaint(){
   if(n){if(rel&&rel.notes){n.textContent=rel.notes;n.style.display="block"}else n.style.display="none"}
   if(bd){bd.style.display=rel?"":"none";if(bd.parentElement)bd.parentElement.style.gridTemplateColumns=rel?"":"1fr"}
   if(bc){bc.disabled=USTAT=="busy";bc.style.opacity=USTAT=="busy"?".6":""}
+}
+/* ===== رسالة عامة من المطوّر: تُقرأ من announce.json (فرع meeqat-website، لا يشغّل بناء التطبيق) وتظهر في فقاعة الترس حتى يفتح المستخدم الإعدادات ===== */
+const ANN_URL="https://raw.githubusercontent.com/"+UPD_REPO+"/meeqat-website/announce.json",ANN_KEY="salat_ann",ANN_EVERY=3*36e5;
+let ANN=(()=>{try{const x=JSON.parse(localStorage.getItem(ANN_KEY)||"null");return x&&typeof x==="object"?x:{}}catch(e){return{}}})();
+const annSave=()=>{try{localStorage.setItem(ANN_KEY,JSON.stringify(ANN))}catch(e){}};
+let ANNB=false;
+/* الرسالة الحالية الصالحة: لها نص بلغة التطبيق، لم ينتهِ تاريخها، ولم يغلقها المستخدم */
+function annActive(){
+  const m=ANN.msg;if(!m||m.id==null||String(m.id)===""||String(ANN.seen)===String(m.id))return null;
+  if(m.until){const t=Date.parse(m.until+"T23:59:59");if(t&&Date.now()>t)return null}
+  const x=String((LANG_EN?(m.en||m.ar):(m.ar||m.en))||"").trim().slice(0,160);
+  return x?{id:String(m.id),text:x}:null;
+}
+function annBubble(){
+  const g=document.getElementById("gt");if(!g)return;
+  const a=annActive();
+  if(!a){
+    if(g.classList.contains("apin")){g.classList.remove("apin");g.style.animation="none";if(g.dataset.a0!==undefined)g.textContent=g.dataset.a0}
+    return;
+  }
+  if(g.classList.contains("pin"))return; /* تنبيه «يتوفر تحديث» له الأولوية */
+  if(!g.classList.contains("apin"))g.dataset.a0=g.textContent;
+  g.textContent=a.text;g.classList.add("apin");
+}
+function annDismiss(){const a=annActive();if(!a)return;ANN.seen=a.id;annSave();annBubble()}
+async function annFetch(){
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),10000);
+  try{
+    const r=await fetch(ANN_URL+"?t="+Math.floor(Date.now()/3e5),{signal:ctl.signal,cache:"no-store"});
+    if(!r.ok)throw new Error("http "+r.status);
+    const j=await r.json();
+    if(!j||typeof j!=="object")throw new Error("bad");
+    return j;
+  }finally{clearTimeout(t)}
+}
+/* فحص عند فتح التطبيق (force)، وبعدها عند العودة إليه بحد أقصى مرة كل 3 ساعات؛ فشل الاتصال يُبقي آخر رسالة محفوظة */
+async function annAuto(force){
+  if(ANNB)return;ANNB=true;
+  try{
+    const now=Date.now();
+    if(force||!ANN.chk||ANN.chk>now||now-ANN.chk>=ANN_EVERY){
+      try{
+        const j=await annFetch();ANN.chk=Date.now();
+        const ok=j.id!=null&&String(j.id)!==""&&(j.ar||j.en);
+        ANN.msg=ok?{id:String(j.id).slice(0,40),ar:String(j.ar||"").slice(0,160),en:String(j.en||"").slice(0,160),until:/^\d{4}-\d{2}-\d{2}$/.test(String(j.until||""))?String(j.until):""}:null;
+        annSave();
+      }catch(e){}
+    }
+    annBubble();
+  }catch(e){}finally{ANNB=false}
 }
 /* ===== نافذة «ما الجديد»: تظهر مرة واحدة عند أول تشغيل بعد التثبيت أو بعد التحديث لإصدار جديد، وتعرض نفس ملاحظات الإصدار المكتوبة في GitHub Releases ===== */
 const WN_KEY="salat_wn_seen";
@@ -2144,6 +2196,8 @@ if(NATIVE_AD)setInterval(()=>{try{NATIVE_AD.state().then(st=>{const w=document.g
   else{NDIS="";if(open&&NATWIN)closeAdhan(false)}}).catch(()=>{})}catch(e){}},1000);
 if(NATIVE_AD)pullWidgetTr();if(NATIVE_AD)updCur().then(()=>{const e=document.getElementById("splv");if(e&&UCUR>82){e.textContent="V"+VNAME(UCUR);e.classList.add("on")}}).catch(()=>{});setTimeout(()=>{const p=document.getElementById("spl");if(p){p.classList.add("off");setTimeout(()=>p.remove(),700)}},1100);if(NATIVE_AD)setTimeout(()=>{try{ensureNotifPerm()}catch(e){}},2500);if(NATIVE_AD){updCur().then(()=>{updDot();updBubble()}).catch(()=>{});setTimeout(()=>{try{updAuto(true)}catch(e){}},1200);setTimeout(()=>{try{wnAuto()}catch(e){}},2300);document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(()=>{try{updAuto()}catch(e){}},1500)})}render();if(S.notif)showUb();setInterval(tick,1000);document.addEventListener("click",()=>{try{ac().resume()}catch(e){}});
 if(S.mode=="auto"&&navigator.geolocation){try{navigator.geolocation.getCurrentPosition(p=>{S.lat=p.coords.latitude;S.lng=p.coords.longitude;S.city="موقعي الحالي";save();TD="";render();locName(S.lat,S.lng).then(n=>{S.locName=n;if(S.mAuto){const df=ccDefaults(LOC_CC);if(df){S.method=df.method;S.asr=df.asr}}save();TD="";render()})},()=>{},{timeout:8000})}catch(e){}}
+/* رسالة المطوّر العامة: فحص بعد الإقلاع وعند العودة للتطبيق، وإغلاقها عند فتح الإعدادات */
+setTimeout(()=>{try{annAuto(true)}catch(e){}},2600);document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(()=>{try{annAuto()}catch(e){}},1900)});{const _ag=document.getElementById("gear");if(_ag)_ag.addEventListener("click",()=>{try{annDismiss()}catch(e){}})}
 </script>
 </body>
 </html>
