@@ -352,6 +352,43 @@ header{padding:4px 0}
 .rsl-c b{font-size:21px;line-height:1.25;font-weight:700} /* نفس حجم عنوان التقدير السابق تحت الدائرة */
 .hc.mr.mw{animation:none;border-color:rgba(251,146,60,.85)}
 .hc.mr.mw::after{content:"⚠️"}
+/* جولة تعريفية بميقات (سلايدات) */
+.btn.abtour{background:linear-gradient(135deg,#0b5d49,#03241c);color:var(--gold);border:1px solid rgba(227,192,122,.45)}
+.tr{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:radial-gradient(120% 80% at 50% 0%,#0b5d49 0%,#06382c 45%,#03241c 100%);color:#fff;opacity:0;transform:scale(.98);transition:opacity .3s ease,transform .3s ease;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tr.on{opacity:1;transform:none}
+.tr-top{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 0}
+.tr-n{font-size:13px;color:rgba(255,255,255,.7);font-variant-numeric:tabular-nums;direction:ltr}
+.tr-x{width:36px;height:36px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:16px;line-height:1;cursor:pointer;display:grid;place-content:center;padding:0}
+.tr-vp{flex:1;min-height:0;overflow:hidden;touch-action:pan-y;position:relative;user-select:none;-webkit-user-select:none}
+.tr-tk{display:flex;height:100%;width:100%;will-change:transform;transition:transform .45s cubic-bezier(.22,.8,.25,1)}
+.tr-tk.dg{transition:none}
+.tr-s{flex:0 0 100%;width:100%;height:100%;overflow-y:auto;display:flex;padding:8px 22px}
+.tr-c{margin:auto;width:100%;max-width:440px;text-align:center;padding:8px 0}
+.tr-ic{width:96px;height:96px;margin:0 auto 14px;border-radius:50%;display:grid;place-content:center;font-size:46px;line-height:1;background:rgba(255,255,255,.08);border:1px solid rgba(227,192,122,.4);box-shadow:0 0 36px -6px rgba(227,192,122,.35)}
+.tr-ic img{width:96px;height:96px;border-radius:24px;object-fit:cover;display:block}
+.tr-ic.lg{background:none;border:0;border-radius:24px}
+.tr-t{margin:0;font-size:26px;line-height:1.35;color:var(--gold)}
+.tr-sub{margin-top:6px;font-size:16px;font-weight:700;color:#fff}
+.tr-p{margin:12px 0 0;font-size:15px;line-height:1.85;color:rgba(255,255,255,.86)}
+.tr-l{list-style:none;margin:16px 0 0;padding:0;text-align:start}
+.tr-l li{margin-top:8px;padding:10px 14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-inline-start:4px solid var(--gold);border-radius:14px;font-size:15px;line-height:1.7}
+.tr-pt{margin-top:16px}
+.tr-r{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;padding:10px 14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:14px;font-size:14.5px;line-height:1.6;text-align:start}
+.tr-r b{flex:none;min-width:46px;padding:2px 10px;border-radius:999px;background:var(--gold);color:#04382c;font-size:14px;text-align:center;direction:ltr}
+.tr-ch{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:18px}
+.tr-ch span{padding:5px 14px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);font-size:13.5px}
+.tr-bt{margin-top:18px}
+.tr-b{display:block;width:100%;margin-top:10px;padding:13px;text-align:center;border-radius:14px;border:1px solid rgba(227,192,122,.55);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.tr-b.p{background:var(--gold);color:#04382c;border-color:var(--gold)}
+.tr-ft{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 18px 16px}
+.tr-nb{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;font-size:24px;line-height:1;cursor:pointer;padding:0;transition:opacity .2s}
+.tr-nb:disabled{opacity:.3;cursor:default}
+.tr-dots{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;flex:1}
+.tr-d{width:7px;height:7px;border-radius:99px;border:0;padding:0;background:rgba(255,255,255,.3);cursor:pointer;transition:width .3s,background .3s}
+.tr-d.on{width:22px;background:var(--gold)}
+@keyframes trin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.tr-s.on .tr-ic,.tr-s.on .tr-i{animation:trin .5s cubic-bezier(.22,.8,.25,1) both;animation-delay:var(--d,0ms)}
+@media (prefers-reduced-motion:reduce){.tr,.tr-tk,.tr-d,.tr-nb{transition:none}.tr-s.on .tr-ic,.tr-s.on .tr-i{animation:none}}
 </style>
 </head>
 <body>
@@ -936,11 +973,103 @@ function abtBody(){
   const lv=UPD.rel&&UPD.rel.code?'<div class="toast" style="margin-top:0">'+qT("آخر نسخة منشورة: ","Latest published version: ")+'<b dir="ltr">'+VNAME(UPD.rel.code)+'</b></div>':"";
   return '<div class="abh">'+(src?'<img src="'+src+'" alt="">':"")+'<div><b>'+qT("ميقات","Meeqat")+'</b><small>'+qT("مواقيت الصلاة وتعقّب الصلوات","Prayer times & prayer tracking")+'</small></div></div>'+
     '<div class="kfn">'+qT("ميقات يساعدك على المحافظة على صلاتك: مواقيت دقيقة حسب موقعك وطريقة الحساب المعتمدة في بلدك، أذان وتنبيهات قبل الوقت وبعده، تسجيل الصلوات بالنقاط مع تقارير يومية وأسبوعية وشهرية، بوصلة القبلة، وودجت للشاشة الرئيسية. مجاني وبدون إعلانات، وبياناتك محفوظة على جهازك.","Meeqat helps you keep up your prayers: accurate times for your location and your country's calculation method, adhan and reminders before and after each prayer, prayer logging with points and daily, weekly and monthly reports, a Qibla compass, and home-screen widgets. Free, ad-free, and your data stays on your device.")+'</div>'+lv+
+    '<button class="btn abtour" id="abtour" type="button">✨ '+qT("جولة تعريفية بميقات","Take a tour of Meeqat")+'</button>'+
     '<button class="btn" id="abs" type="button">📤 '+qT("مشاركة التطبيق","Share the app")+'</button>'+
     '<button class="btn g" id="abc" type="button">🔗 '+qT("نسخ رابط التحميل","Copy download link")+'</button>'+
     '<div class="toast">'+qT("الرابط يفتح دائماً آخر نسخة منشورة من التطبيق لأندرويد.","The link always points to the latest published Android version.")+'</div>';
 }
 function abtOpen(u){try{window.open(u,"_blank")}catch(e){try{location.href=u}catch(e2){}}}
+/* ===== جولة تعريفية بميقات: سلايدات تُفتح من بطاقة «معلومات ومشاركة ميقات» (روابط واتساب والموقع أزرار فقط) ===== */
+const TOUR=[
+  {ic:"logo",t:["ميقات","Meeqat"],s:["صلاتك في وقتها، وأجرك محفوظ 🌙","Your prayer on time, your reward preserved 🌙"],p:["يذكّرك بالصلاة في وقتها، ويساعدك على المحافظة عليها يوماً بعد يوم بتسجيل بسيط ونقاط وتقارير تشجّعك على الاستمرار.","It reminds you to pray on time and helps you stay consistent day after day, with simple logging, points and reports that keep you going."],c:[["مجاني","Free"],["بدون إعلانات","Ad-free"],["بياناتك على جوالك","Your data stays on your phone"]]},
+  {ic:"🕌",t:["أوقات دقيقة تناسب بلدك","Accurate times for your country"],b:[["يحدد موقعك تلقائياً، أو تختار مدينتك من القائمة","Detects your location automatically, or pick your city from the list"],["طرق الحساب المعتمدة: عُمان، رابطة العالم الإسلامي، أم القرى، مصر، الهاشمي، الإمارات، المغرب وغيرها","Official calculation methods: Oman, Muslim World League, Umm al-Qura, Egypt, Hashemite, UAE, Morocco and more"],["تختار حساب العصر وطريقة عرض الوقت","Choose the Asr calculation and the time format"]]},
+  {ic:"🔔",t:["أذان يصلك أينما كنت","An adhan that reaches you anywhere"],b:[["أصوات الأذان: الحرم المكي، القطامي، العفاسي، عبدالباسط، حلب، أو ملفك الخاص","Adhan voices: Makkah Haram, Al-Qatami, Al-Afasy, Abdul Basit, Aleppo, or your own file"],["يصلك والتطبيق مغلق وعلى شاشة القفل","Reaches you even when the app is closed and on the lock screen"],["مستوى الصوت والتفعيل لكل صلاة على حدة","Volume and on/off for each prayer separately"],["اقلب جوالك على وجهه ليتوقف الصوت","Flip your phone face-down to silence it"]]},
+  {ic:"⏰",t:["تذكيرات تعينك ولا تزعجك","Reminders that help, not annoy"],b:[["قبل الصلاة بـ 5 إلى 20 دقيقة لتستعد","5 to 20 minutes before the prayer, so you can get ready"],["إن لم تسجّل صلاتك: بعد 20 دقيقة، وبعد ساعة، وقبل خروج الوقت بـ 10 دقائق","If you haven't logged it: after 20 minutes, after an hour, and 10 minutes before the time ends"],["الصلوات الفائتة: إشعار لطيف كل 6 ساعات، تفعّله أو توقفه من الإعدادات","Missed prayers: a gentle notice every 6 hours — turn it on or off in Settings"],["لكل تنبيه نغمته ومستوى صوته","Each alert has its own tone and volume"]]},
+  {ic:"✅",t:["سجّل صلاتك بضغطة","Log your prayer in one tap"],pt:[["جماعة في المسجد","In congregation at the mosque","+10"],["جماعة في البيت أو العمل، أو منفرداً في المسجد","Congregation at home/work, or alone at the mosque","+5"],["منفرداً على وقتها","Alone, on time","+3"],["منفرداً متأخراً","Alone, late","+2"],["قضاء","Made up (qada)","+1"]]},
+  {ic:"🤍",t:["لا تضيع منك صلاة","Never lose a prayer"],b:[["إن مرّ وقت الصلاة دون تسجيل، يسجّلها التطبيق فائتة تلقائياً حتى لا تُنسى","If a prayer's time passes unlogged, it's recorded as missed so it isn't forgotten"],["تقضي الفوائت من بطاقة «الصلوات الفائتة»، وتختار ما قضيته دفعة واحدة","Make up missed prayers from the «Missed prayers» card, selecting several at once"],["للأخوات: خيار «عذر شرعي» يوقف المحاسبة طوال فترة العذر، ويمكن إلغاؤه في أي وقت","For sisters: a «Valid excuse» option pauses tracking during the excuse period and can be cancelled anytime"]]},
+  {ic:"🌟",t:["يوم تفخر به","A day to be proud of"],b:[["عند اكتمال صلواتك تتحول حلقة النقاط إلى دائرة مضيئة بمستويات وألقاب مثل «يوم رائع»","When your prayers are complete, the points ring turns into a glowing circle with levels and titles like «Wonderful day»"],["تقرير اليوم بصورة جميلة تشاركها مع من تحب","A beautiful daily report image you can share with loved ones"],["تقارير أسبوعية وشهرية: منحنى لتقدّمك، وتقدير، ومقارنة بالفترة السابقة","Weekly and monthly reports: a progress curve, a rating, and a comparison with the previous period"],["تتصفح أيامك السابقة بالسحب","Browse previous days by swiping"]]},
+  {ic:"🧭",t:["أدوات تلازمك","Tools that stay with you"],b:[["بوصلة القبلة من الشاشة الرئيسية","A Qibla compass right from the home screen"],["ودجتان للشاشة الرئيسية: الصلاة القادمة مع العدّاد، ومواقيت اليوم كلها، بشفافية تضبطها بنفسك","Two home-screen widgets: the next prayer with a countdown, and all of today's times, with adjustable transparency"],["مشاهد متغيرة تعبّر عن وقت كل صلاة","Changing scenes that reflect each prayer time"]]},
+  {ic:"🎨",t:["يشبهك، وبياناتك معك","Made for you, and your data stays yours"],b:[["عربي وإنجليزي، وضع فاتح وداكن أو تلقائي، وتقويم ميلادي أو هجري","Arabic and English, light, dark or automatic mode, Gregorian or Hijri calendar"],["سجل صلواتك محفوظ على جوالك","Your prayer log is stored on your phone"],["نسخة احتياطية تحفظها كملف وتستعيدها وقت ما تشاء","A backup you save as a file and restore whenever you like"],["تحديثات تصلك مع إشعار ونافذة «ما الجديد»","Updates arrive with a notification and a «What's new» window"]]},
+  {ic:"🌱",t:["ميقات يكبر معك","Meeqat grows with you"],s:["تحديثات وأفكار جديدة دائماً بانتظارك","New updates and ideas are always waiting for you"],p:["إن خطرت لك فكرة أو ميزة تتمنى وجودها، أو عندك ملاحظة تجعل التطبيق أفضل، فنحن نسمعك ونرحّب بها.","If you have an idea or a feature you wish for, or a note that would make the app better, we'd love to hear it."],btn:[["wa","💬","تواصل معنا عبر واتساب","Contact us on WhatsApp",1],["web","🌐","زيارة موقع ميقات","Visit the Meeqat website",0]]},
+  {ic:"🕋",t:["ابدأ اليوم","Start today"],p:["فعّل التنبيهات وسجّل أول صلاة. وإن أعجبك ميقات فشاركه مع أهلك وأصحابك، فالدال على الخير كفاعله 🤍","Turn on the alerts and log your first prayer. If you like Meeqat, share it with family and friends — whoever guides to good earns the like reward 🤍"],btn:[["share","📤","مشاركة التطبيق","Share the app",1]]}
+];
+let TOURK=null;
+function abtTour(){
+  if(document.getElementById("tr"))return;
+  const rtl=!LANG_EN,sg=rtl?1:-1,n=TOUR.length,Q=a=>qT(a[0],a[1]);
+  const lg=document.querySelector(".brand .logo"),src=lg&&lg.getAttribute("src")||"";
+  let k=0;const dl=()=>' style="--d:'+(80+(k++)*70)+'ms"';
+  const slide=x=>{
+    k=0;
+    let h='<section class="tr-s"><div class="tr-c"><div class="tr-ic'+(x.ic=="logo"&&src?" lg":"")+'">'+(x.ic=="logo"?(src?'<img src="'+src+'" alt="">':"🕌"):x.ic)+'</div><h2 class="tr-t tr-i"'+dl()+'>'+Q(x.t)+'</h2>';
+    if(x.s)h+='<div class="tr-sub tr-i"'+dl()+'>'+Q(x.s)+'</div>';
+    if(x.p)h+='<p class="tr-p tr-i"'+dl()+'>'+Q(x.p)+'</p>';
+    if(x.b)h+='<ul class="tr-l">'+x.b.map(b=>'<li class="tr-i"'+dl()+'>'+Q(b)+'</li>').join("")+'</ul>';
+    if(x.pt)h+='<div class="tr-pt">'+x.pt.map(r=>'<div class="tr-r tr-i"'+dl()+'><span>'+qT(r[0],r[1])+'</span><b>'+r[2]+'</b></div>').join("")+'</div>';
+    if(x.c)h+='<div class="tr-ch">'+x.c.map(c=>'<span class="tr-i"'+dl()+'>'+Q(c)+'</span>').join("")+'</div>';
+    if(x.btn)h+='<div class="tr-bt">'+x.btn.map(b=>'<button type="button" class="tr-b tr-i'+(b[4]?" p":"")+'" data-a="'+b[0]+'"'+dl()+'>'+b[1]+' '+qT(b[2],b[3])+'</button>').join("")+'</div>';
+    return h+'</div></section>';
+  };
+  const root=document.createElement("div");
+  root.id="tr";root.className="tr";root.dir=rtl?"rtl":"ltr";root.tabIndex=-1;
+  root.setAttribute("role","dialog");root.setAttribute("aria-modal","true");root.setAttribute("aria-label",qT("جولة تعريفية بميقات","Meeqat tour"));
+  root.innerHTML='<div class="tr-top"><span class="tr-n" id="trc"></span><button type="button" class="tr-x" id="trx" aria-label="'+qT("إغلاق","Close")+'">✕</button></div>'+
+    '<div class="tr-vp" id="trv"><div class="tr-tk" id="trk">'+TOUR.map(slide).join("")+'</div></div>'+
+    '<div class="tr-ft"><button type="button" class="tr-nb" id="trp" aria-label="'+qT("السابق","Previous")+'">‹</button><div class="tr-dots">'+TOUR.map((x,i)=>'<button type="button" class="tr-d" data-g="'+i+'" aria-label="'+(i+1)+'"></button>').join("")+'</div><button type="button" class="tr-nb" id="trn" aria-label="'+qT("التالي","Next")+'">›</button></div>';
+  document.body.appendChild(root);
+  const tk=root.querySelector("#trk"),vp=root.querySelector("#trv"),sl=root.querySelectorAll(".tr-s"),dt=root.querySelectorAll(".tr-d"),pb=root.querySelector("#trp"),nb=root.querySelector("#trn"),ct=root.querySelector("#trc");
+  let idx=0,dx=0,drag=null;
+  const paint=()=>{tk.style.transform="translateX(calc("+(sg*idx*100)+"% + "+dx+"px))"};
+  const go=i=>{
+    idx=Math.max(0,Math.min(n-1,i));dx=0;paint();
+    sl.forEach((e,j)=>{e.classList.toggle("on",j==idx);e.setAttribute("aria-hidden",j==idx?"false":"true");e.inert=j!=idx});
+    dt.forEach((e,j)=>e.classList.toggle("on",j==idx));
+    pb.disabled=idx==0;nb.disabled=idx==n-1;ct.textContent=(idx+1)+" / "+n;
+  };
+  const close=()=>{
+    if(!TOURK)return;
+    document.removeEventListener("keydown",TOURK);TOURK=null;
+    root.classList.remove("on");setTimeout(()=>{try{root.remove()}catch(e){}},320);
+  };
+  TOURK=e=>{
+    if(e.key=="Escape"){close();return}
+    if(e.key=="ArrowLeft"){go(idx+(rtl?1:-1))}
+    else if(e.key=="ArrowRight"){go(idx+(rtl?-1:1))}
+  };
+  document.addEventListener("keydown",TOURK);
+  root.addEventListener("click",e=>{
+    const t=e.target;
+    if(t.closest("#trx")){close();return}
+    if(t.closest("#trp")){go(idx-1);return}
+    if(t.closest("#trn")){go(idx+1);return}
+    const g=t.closest(".tr-d");if(g){go(+g.dataset.g);return}
+    const b=t.closest(".tr-b");
+    if(b){const a=b.dataset.a;if(a=="wa")abtOpen(conWA());else if(a=="web")abtOpen(CON_WEB);else if(a=="share")abtShare()}
+  });
+  /* السحب بالإصبع أو الماوس: الاتجاه يتبع لغة الواجهة (في العربية السحب نحو اليمين = التالي) */
+  vp.addEventListener("pointerdown",e=>{if(e.pointerType=="mouse"&&e.button!==0)return;drag={x:e.clientX,y:e.clientY,id:e.pointerId,on:false}});
+  vp.addEventListener("pointermove",e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    const mx=e.clientX-drag.x,my=e.clientY-drag.y;
+    if(!drag.on){
+      if(Math.abs(mx)>10&&Math.abs(mx)>Math.abs(my)*1.2){drag.on=true;tk.classList.add("dg");try{vp.setPointerCapture(e.pointerId)}catch(_){}}
+      else return;
+    }
+    let v=mx;if((idx==0&&v*sg<0)||(idx==n-1&&v*sg>0))v*=.3;
+    dx=v;paint();
+  });
+  const end=e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    const d=drag;drag=null;if(!d.on)return;
+    tk.classList.remove("dg");
+    const th=Math.min(80,vp.clientWidth*.2),ds=dx*sg;dx=0;
+    if(ds>th)go(idx+1);else if(ds<-th)go(idx-1);else paint();
+  };
+  vp.addEventListener("pointerup",end);vp.addEventListener("pointercancel",end);
+  go(0);
+  requestAnimationFrame(()=>{root.classList.add("on");try{root.focus({preventScroll:true})}catch(e){}});
+}
+
 async function abtCopy(){
   const txt=abtText(),ok=qT("✓ تم نسخ رابط التحميل، الصقه حيث تشاء","✓ Download link copied — paste it anywhere");
   try{await navigator.clipboard.writeText(txt);bkToast(ok);return}catch(e){}
@@ -1829,7 +1958,7 @@ $("gear").onclick=()=>{
     const ps=ev.target.closest("[data-ps]");if(ps&&NATIVE_AD){try{NATIVE_AD.openSettings({type:ps.dataset.ps}).catch(()=>{})}catch(e){}return}
     if(id=="psr"){permFill();return}
     if(id=="upc"){updManual();return}if(id=="upd"){updDownload(updPending());return}if(ev.target.closest("#kofi")){kofiOpen();return}
-    if(ev.target.closest("#abs")){abtShare();return}if(ev.target.closest("#abc")){abtCopy();return}if(ev.target.closest("#cwa")){abtOpen(conWA());return}if(ev.target.closest("#cweb")){abtOpen(CON_WEB);return}
+    if(ev.target.closest("#abtour")){abtTour();return}if(ev.target.closest("#abs")){abtShare();return}if(ev.target.closest("#abc")){abtCopy();return}if(ev.target.closest("#cwa")){abtOpen(conWA());return}if(ev.target.closest("#cweb")){abtOpen(CON_WEB);return}
     if(id=="pv"||id=="pv2"||id.slice(0,3)=="pv_"){
       if(PVID==id){stopSound();if(id=="pv")closeAdhan(false);return}
       grab();
