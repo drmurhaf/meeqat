@@ -26,6 +26,27 @@ jobs:
       - run: npx cap add android
       - run: npx capacitor-assets generate --android
       - run: npx cap sync android
+      - name: App name by system language (Arabic = ميقات, others = Meeqat)
+        run: |
+          python3 - <<'PY'
+          import re,os
+          d='android/app/src/main/res'
+          p=d+'/values/strings.xml'
+          s=open(p,encoding='utf-8').read()
+          s,n=re.subn(r'(<string name="(?:app_name|title_activity_main)">)[^<]*(</string>)',r'\1Meeqat\2',s)
+          assert n==2,'strings.xml: app_name/title_activity_main not found'
+          open(p,'w',encoding='utf-8').write(s)
+          os.makedirs(d+'/values-ar',exist_ok=True)
+          ar="""<?xml version='1.0' encoding='utf-8'?>
+          <resources>
+              <string name="app_name">ميقات</string>
+              <string name="title_activity_main">ميقات</string>
+          </resources>
+          """
+          open(d+'/values-ar/strings.xml','w',encoding='utf-8').write(ar)
+          print(open(p,encoding='utf-8').read())
+          print(ar)
+          PY
       - name: Native adhan (Java sources)
         run: |
           D=android/app/src/main/java/com/murhaf/meeqat
