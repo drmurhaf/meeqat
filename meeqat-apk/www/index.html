@@ -236,8 +236,8 @@ header{padding:4px 0}
 .ib.gb svg{transition:transform .5s ease}
 .ib.gb:hover svg{transform:rotate(60deg)}
 .ib.gb:active{transform:scale(.94)}
-.gt{position:absolute;z-index:6;top:calc(100% + 2px);inset-inline-end:0;white-space:nowrap;font-size:11.5px;font-weight:700;color:var(--tx);background:color-mix(in srgb,var(--card) 45%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid color-mix(in srgb,var(--ac2) 55%,transparent);padding:5px 10px;border-radius:10px;line-height:1.2;pointer-events:none;opacity:0;visibility:hidden;animation:gtf 4s ease 1.6s forwards}
-.gt::before{content:"";position:absolute;top:-5px;inset-inline-end:19px;width:8px;height:8px;background:color-mix(in srgb,var(--card) 45%,transparent);border-top:1px solid color-mix(in srgb,var(--ac2) 55%,transparent);border-left:1px solid color-mix(in srgb,var(--ac2) 55%,transparent);transform:rotate(45deg);border-radius:2px 0 0 0}
+.gt{position:absolute;z-index:6;top:calc(100% + 2px);inset-inline-end:0;white-space:nowrap;font-size:11.5px;font-weight:700;color:var(--deep);background:var(--gold);border:1px solid var(--ac2);padding:5px 10px;border-radius:10px;line-height:1.2;pointer-events:none;opacity:0;visibility:hidden;animation:gtf 4s ease 1.6s forwards}
+.gt::before{content:"";position:absolute;top:-5px;inset-inline-end:19px;width:8px;height:8px;background:var(--gold);border-top:1px solid var(--ac2);border-left:1px solid var(--ac2);transform:rotate(45deg);border-radius:2px 0 0 0}
 @keyframes gtf{0%{opacity:0;visibility:visible;transform:translateY(-4px)}12%{opacity:1;transform:none}85%{opacity:1;transform:none}100%{opacity:0;visibility:hidden;transform:translateY(-4px)}}
 /* رسالة «يتوفر تحديث جديد»: تبقى ظاهرة بلا اختفاء تلقائي ما دام هناك تحديث غير مثبّت */
 .gt.pin{animation:none!important;opacity:1;visibility:visible;transform:none}
