@@ -934,19 +934,22 @@ async function annFetch(){
 }
 /* فحص عند فتح التطبيق (force)، وبعدها عند العودة إليه بحد أقصى مرة كل 3 ساعات؛ فشل الاتصال يُبقي آخر رسالة محفوظة */
 async function annAuto(force){
-  if(ANNB)return;ANNB=true;
-  try{
-    const now=Date.now();
-    if(force||!ANN.chk||ANN.chk>now||now-ANN.chk>=ANN_EVERY){
-      try{
-        const j=await annFetch();ANN.chk=Date.now();
-        const ok=j.id!=null&&String(j.id)!==""&&(j.ar||j.en);
-        ANN.msg=ok?{id:String(j.id).slice(0,40),ar:String(j.ar||"").slice(0,160),en:String(j.en||"").slice(0,160),until:/^\d{4}-\d{2}-\d{2}$/.test(String(j.until||""))?String(j.until):""}:null;
-        annSave();
-      }catch(e){}
-    }
-    annBubble();
-  }catch(e){}finally{ANNB=false}
+if(ANNB)return;ANNB=true;
+try{
+const now=Date.now();
+if(force||!ANN.chk||ANN.chk>now||now-ANN.chk>=ANN_EVERY){
+ANN.chk=now;
+annSave();
+try{
+const j=await annFetch();
+const ok=j.id!=null&&String(j.id)!==""&&(j.ar||j.en);
+ANN.msg=ok?{id:String(j.id).slice(0,40),ar:String(j.ar||"").slice(0,160),en:String(j.en||"").slice(0,160),until:/^\d{4}-\d{2}-\d{2}$/.test(String(j.until||""))?String(j.until):""}:null;
+ANN.chk=Date.now();
+annSave();
+}catch(e){}
+}
+annBubble();
+}catch(e){}finally{ANNB=false}
 }
 /* ===== نافذة «ما الجديد»: تظهر مرة واحدة عند أول تشغيل بعد التثبيت أو بعد التحديث لإصدار جديد، وتعرض نفس ملاحظات الإصدار المكتوبة في GitHub Releases ===== */
 const WN_KEY="salat_wn_seen";
