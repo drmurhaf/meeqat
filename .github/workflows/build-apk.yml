@@ -692,6 +692,12 @@ jobs:
                       long code = Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : (long) pi.versionCode;
                       r.put("code", code);
                       r.put("name", pi.versionName == null ? "" : pi.versionName);
+                      String installer = "";
+                      try {
+                          if (Build.VERSION.SDK_INT >= 30) installer = getContext().getPackageManager().getInstallSourceInfo(getContext().getPackageName()).getInstallingPackageName();
+                          else installer = getContext().getPackageManager().getInstallerPackageName(getContext().getPackageName());
+                      } catch (Exception e2) { }
+                      r.put("installer", installer == null ? "" : installer);
                   } catch (Exception e) { }
                   call.resolve(r);
               }

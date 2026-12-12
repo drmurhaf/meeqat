@@ -798,16 +798,16 @@ const UPD_REPO="drmurhaf/meeqat",UPD_KEY="salat_upd",UPD_EVERY=12*36e5;
 let UPD=(()=>{try{const x=JSON.parse(localStorage.getItem(UPD_KEY)||"null");return x&&typeof x==="object"?x:{}}catch(e){return{}}})();
 const updSave=()=>{try{localStorage.setItem(UPD_KEY,JSON.stringify(UPD))}catch(e){}};
 const updEsc=x=>String(x==null?"":x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let UCUR=null,UCURP=false,USTAT="",UAUTO=false;
+let UCUR=null,UCURP=false,USTAT="",UAUTO=false,UPLAY=false;
 /* رقم البناء المثبّت (versionCode) من الإضافة الأصلية؛ null خارج التطبيق أو في النسخ القديمة */
 async function updCur(){
   if(UCUR!=null)return UCUR;
   if(!NATIVE_AD)return null;
-  try{const r=await NATIVE_AD.getInfo();const c=Number(r&&r.code);if(c>0)UCUR=c}catch(e){}
+  try{const r=await NATIVE_AD.getInfo();const c=Number(r&&r.code);if(c>0)UCUR=c;UPLAY=!!(r&&r.installer==="com.android.vending")}catch(e){}
   return UCUR;
 }
 /* الإصدار الأحدث المعروف والأعلى من المثبّت (من آخر فحص ناجح) */
-function updPending(){return(UCUR!=null&&UPD.rel&&UPD.rel.code>UCUR)?UPD.rel:null}
+function updPending(){return(!UPLAY&&UCUR!=null&&UPD.rel&&UPD.rel.code>UCUR)?UPD.rel:null}
 async function updFetch(){
   const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),10000);
   try{
@@ -854,7 +854,7 @@ function updNotify(){
 async function updAuto(force){
   if(UAUTO||!NATIVE_AD)return;UAUTO=true;
   try{
-    const cur=await updCur();if(cur==null)return;
+    const cur=await updCur();if(cur==null||UPLAY)return;
     if(UPD.rel&&UPD.rel.code<=cur){UPD.rel=null;updSave()}
     const now=Date.now();
     if(force||!UPD.chk||UPD.chk>now||now-UPD.chk>=UPD_EVERY){
@@ -869,6 +869,7 @@ async function updManual(){
   USTAT="busy";updPaint();
   const cur=await updCur();
   if(cur==null){USTAT="err";updPaint();return}
+  if(UPLAY){USTAT="play";updPaint();try{window.open("https://play.google.com/store/apps/details?id=com.murhaf.meeqat","_blank")}catch(e){}return}
   try{
     const rel=await updFetch();
     UPD.chk=Date.now();UPD.rel=rel.code>cur?rel:null;updSave();
@@ -891,6 +892,7 @@ function updPaint(){
   let msg="";
   if(USTAT=="busy")msg=qT("جارٍ التحقق من التحديثات…","Checking for updates…");
   else if(rel)msg=qT("⬆ يتوفر إصدار أحدث: ","⬆ A newer version is available: ")+VNAME(rel.code)+(rel.size?" · "+(rel.size/1048576).toFixed(1)+" MB":"");
+  else if(USTAT=="play")msg=qT("التحديثات تتم عبر Google Play","Updates are handled by Google Play");
   else if(USTAT=="err")msg=qT("تعذّر التحقق، تأكد من اتصالك بالإنترنت","Couldn't check; check your internet connection");
   else if(USTAT=="ok")msg=qT("✓ أنت على آخر إصدار","✓ You're on the latest version");
   if(st){st.textContent=msg;st.style.color=rel?"var(--ac)":"";st.style.fontWeight=rel?"700":""}
