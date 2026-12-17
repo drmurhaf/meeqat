@@ -1,0 +1,27 @@
+{
+ "name": "ميقات",
+ "short_name": "ميقات",
+ "description": "مواقيت الصلاة وتعقب الصلوات — نسخة الويب",
+ "lang": "ar",
+ "dir": "rtl",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#03241c",
+ "theme_color": "#04382c",
+ "icons": [
+  {
+   "src": "meeqat-apk/www/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "meeqat-apk/www/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
+}
