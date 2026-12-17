@@ -61,6 +61,8 @@ h2{font-size:clamp(26px,4vw,38px);line-height:1.25;margin-bottom:8px}
 .steps b{display:block}.steps span{color:var(--mute);font-size:15px}
 .cta{text-align:center;padding:72px 0}
 .cta img{width:96px;border-radius:26px;margin-bottom:16px}
+.cta .btns{justify-content:center}
+.cta .note{color:var(--mute);font-size:14.5px;margin-top:18px;max-width:52ch;margin-inline:auto}
 footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--mute);font-size:14px;text-align:center}
 @media(max-width:760px){.hero,.demo,.feats,.steps{grid-template-columns:1fr}.hero{text-align:center}.hero p{margin-inline:auto}.btns{justify-content:center}nav a:not(.lang){display:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
@@ -80,6 +82,7 @@ footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--mute);fo
     <p>Meeqat tracks your five daily prayers with points, reminds you at the adhan, and shows your progress day by day.</p>
     <div class="btns">
       <a class="btn" href="https://github.com/drmurhaf/Meeqat/releases/latest/download/meeqat.apk">Download for Android</a>
+      <a class="btn alt" href="../app/">iPhone web version</a>
       <a class="btn alt" href="#points">Try the points</a>
     </div>
   </div>
@@ -142,8 +145,12 @@ footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--mute);fo
 <section class="cta" id="download">
   <img src="../assets/logo.webp" alt="" width="96" height="96">
   <h2>Start with Meeqat today</h2>
-  <p class="sub">Available for Android phones.</p>
-  <a class="btn" href="https://github.com/drmurhaf/Meeqat/releases/latest/download/meeqat.apk">Download meeqat.apk</a>
+  <p class="sub">Available for Android phones, with a web version for iPhone that installs to the home screen.</p>
+  <div class="btns">
+    <a class="btn" href="https://github.com/drmurhaf/Meeqat/releases/latest/download/meeqat.apk">Download meeqat.apk</a>
+    <a class="btn alt" href="../app/">Open the iPhone web version</a>
+  </div>
+  <p class="note">To install on iPhone: open it in Safari, tap Share, then “Add to Home Screen”. The automatic full-screen adhan is an Android-version feature.</p>
 </section>
 </main>
 <footer>Meeqat · © <span id="y"></span> · <a href="privacy.html">Privacy Policy</a></footer>
