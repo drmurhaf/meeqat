@@ -392,6 +392,17 @@ html[lang=en] .rsl-c b{font-size:clamp(13px,3.9vw,19px)} /* كلمات إنجل�
 @keyframes trin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .tr-s.on .tr-ic,.tr-s.on .tr-i{animation:trin .5s cubic-bezier(.22,.8,.25,1) both;animation-delay:var(--d,0ms)}
 @media (prefers-reduced-motion:reduce){.tr,.tr-tk,.tr-d,.tr-nb{transition:none}.tr-s.on .tr-ic,.tr-s.on .tr-i{animation:none}}
+.adhb{display:flex;align-items:center;gap:12px;width:100%;background:var(--card);border:1px solid var(--line);color:var(--tx);border-radius:18px;padding:14px 16px;margin:0 0 12px;font:inherit;font-weight:700;cursor:pointer;text-align:start}
+.adhb small{display:block;font-weight:400;color:var(--mut);font-size:12.5px;margin-top:2px}
+.tip10{text-align:center;color:var(--mut);font-size:12.5px;margin:-4px 0 12px}
+.adk{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:10px;cursor:pointer;width:100%;color:var(--tx);font:inherit;text-align:start}
+.adk .tx{font-size:19px;line-height:2}
+.adk .meta{display:flex;justify-content:space-between;align-items:center;margin-top:10px;color:var(--mut);font-size:13px}
+.adk .cnt{background:var(--soft);color:var(--ac);font-weight:700;border-radius:999px;padding:3px 14px;font-size:15px}
+.adk.done{opacity:.55}.adk.done .cnt{background:var(--ac);color:#fff}
+.tsb{text-align:center;padding:10px 0}
+.tsb .big{width:170px;height:170px;border-radius:50%;border:3px solid var(--ac2);background:var(--deep);color:#fff;font:inherit;font-size:44px;font-weight:700;cursor:pointer;margin:14px auto;display:block}
+.tsb .big:active{transform:scale(.97)}
 </style>
 </head>
 <body>
@@ -409,6 +420,8 @@ html[lang=en] .rsl-c b{font-size:clamp(13px,3.9vw,19px)} /* كلمات إنجل�
     <button class="hq" id="qb" type="button" aria-label="اتجاه القبلة">🧭</button>
   </section>
   <div class="list" id="list"></div>
+  <div id="tip10"></div>
+  <button class="adhb" id="adhb" type="button"><span style="font-size:26px">📿</span><span>أذكار بعد الصلاة والمسبحة<small>أذكار مكتوبة بعدّادات، ومسبحة إلكترونية</small></span></button>
   <div class="card" id="qc" style="margin-bottom:12px"></div>
   <div class="card"><h3 id="ht"></h3><div class="seg" id="seg"></div><div class="wk" id="wk"></div><div class="lg" id="lg"></div><div class="toast" id="hs"></div></div>
 </div>
@@ -1044,6 +1057,7 @@ const TOUR=[
   {ic:"🔔",t:["أذان يصلك أينما كنت","An adhan that reaches you anywhere"],b:[["أصوات الأذان: الحرم المكي، القطامي، العفاسي، عبدالباسط، حلب، أو ملفك الخاص","Adhan voices: Makkah Haram, Al-Qatami, Al-Afasy, Abdul Basit, Aleppo, or your own file"],["يصلك والتطبيق مغلق وعلى شاشة القفل","Reaches you even when the app is closed and on the lock screen"],["مستوى الصوت والتفعيل لكل صلاة على حدة","Volume and on/off for each prayer separately"],["اقلب جوالك على وجهه ليتوقف الصوت","Flip your phone face-down to silence it"]]},
   {ic:"⏰",t:["تذكيرات تعينك ولا تزعجك","Reminders that help, not annoy"],b:[["قبل الصلاة بـ 5 إلى 20 دقيقة لتستعد","5 to 20 minutes before the prayer, so you can get ready"],["إن لم تسجّل صلاتك: بعد 20 دقيقة، وبعد ساعة، وقبل خروج الوقت بـ 10 دقائق","If you haven't logged it: after 20 minutes, after an hour, and 10 minutes before the time ends"],["الصلوات الفائتة: إشعار لطيف كل 6 ساعات، تفعّله أو توقفه من الإعدادات","Missed prayers: a gentle notice every 6 hours — turn it on or off in Settings"],["لكل تنبيه نغمته ومستوى صوته","Each alert has its own tone and volume"]]},
   {ic:"✅",t:["سجّل صلاتك بضغطة","Log your prayer in one tap"],pt:[["جماعة في المسجد","In congregation at the mosque","+10"],["جماعة في البيت أو العمل، أو منفرداً في المسجد","Congregation at home/work, or alone at the mosque","+5"],["منفرداً على وقتها","Alone, on time","+3"],["منفرداً متأخراً","Alone, late","+2"],["قضاء","Made up (qada)","+1"]]},
+  {ic:"📿",t:["أذكار بعد الصلاة ومسبحة","Adhkar after prayer & tasbih"],b:[["أذكار ما بعد الصلاة مكتوبة بعدّادات لمس، تظهر بعد تسجيل صلاتك (ويمكن إيقافها من الإعدادات)","Written post-prayer adhkar with tap counters, shown after you log your prayer (can be turned off in Settings)"],["مسبحة إلكترونية من زر «أذكار بعد الصلاة والمسبحة» في الشاشة الرئيسية","An electronic tasbih from the «Adhkar & tasbih» button on the home screen"],["أخطأت في تسجيل صلاة انتهى وقتها أو نسيته؟ انقر على تسجيلها 10 مرات متتالية لتصحيحه بعد إقرار وتعهّد، وكذلك تسجيل صلاة الضحى عند الشروق","Logged a prayer wrongly or forgot it after its time ended? Tap its record 10 times in a row to correct it after a pledge — Duha at sunrise too"]]},
   {ic:"🤍",t:["لا تضيع منك صلاة","Never lose a prayer"],b:[["إن مرّ وقت الصلاة دون تسجيل، يسجّلها التطبيق فائتة تلقائياً حتى لا تُنسى","If a prayer's time passes unlogged, it's recorded as missed so it isn't forgotten"],["تقضي الفوائت من بطاقة «الصلوات الفائتة»، وتختار ما قضيته دفعة واحدة","Make up missed prayers from the «Missed prayers» card, selecting several at once"],["للأخوات: خيار «عذر شرعي» يوقف المحاسبة طوال فترة العذر، ويمكن إلغاؤه في أي وقت","For sisters: a «Valid excuse» option pauses tracking during the excuse period and can be cancelled anytime"]]},
   {ic:"🌟",t:["يوم تفخر به","A day to be proud of"],b:[["عند اكتمال صلواتك تتحول حلقة النقاط إلى دائرة مضيئة بمستويات وألقاب مثل «يوم رائع»","When your prayers are complete, the points ring turns into a glowing circle with levels and titles like «Wonderful day»"],["تقرير اليوم بصورة جميلة تشاركها مع من تحب","A beautiful daily report image you can share with loved ones"],["تقارير أسبوعية وشهرية: منحنى لتقدّمك، وتقدير، ومقارنة بالفترة السابقة","Weekly and monthly reports: a progress curve, a rating, and a comparison with the previous period"],["تتصفح أيامك السابقة بالسحب","Browse previous days by swiping"]]},
   {ic:"🧭",t:["أدوات تلازمك","Tools that stay with you"],b:[["بوصلة القبلة من الشاشة الرئيسية","A Qibla compass right from the home screen"],["ودجتان للشاشة الرئيسية: الصلاة القادمة مع العدّاد، ومواقيت اليوم كلها، بشفافية تضبطها بنفسك","Two home-screen widgets: the next prayer with a countdown, and all of today's times, with adjustable transparency"],["مشاهد متغيرة تعبّر عن وقت كل صلاة","Changing scenes that reflect each prayer time"]]},
@@ -1151,9 +1165,9 @@ async function abtShare(){
   abtCopy();
 }
 /* ===== نسخة احتياطية محلية: حفظ واستيراد ===== */
-function bkToast(msg){
+function bkToast(msg,ms){
   let t=document.getElementById("bkt");if(!t){t=document.createElement("div");t.id="bkt";t.className="bkt";document.body.appendChild(t)}
-  t.textContent=msg;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),3800);
+  t.textContent=msg;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),ms||3800);
 }
 async function bkExport(){
   const name="meeqat-backup-"+key(new Date())+".json",txt=JSON.stringify({app:"meeqat",v:1,at:new Date().toISOString(),data:S},null,1);
@@ -1850,6 +1864,7 @@ function render(){
     const open=now>=p.s,r=log[p.k];let cc="",badge='<span class="pt none">—</span>',sub=open?(i==cur?"الوقت الآن · اضغط للتسجيل":"اضغط للتسجيل"):"لم يحن الوقت بعد";
     if(r){const v=ptsOf(r),o=OPTS.find(x=>x[0]==r.o);badge='<span class="pt '+(v<0?"neg":"")+'">'+(v>0?"+":"")+v+'</span>';sub=OL(o,r)+SNL(r)+(r.w?" + وتر":"")+qnote(r)+(r.o=="miss"&&!r.q?" · اضغط لقضائها (+1)":"")+(r.o==="excuse"?(r.xe?qT(" · حتى "," · until ")+fd(r.xe):"")+(open?qT(" · اضغط للإلغاء"," · tap to cancel"):""):"");cc=" k c-"+(r.o=="miss"&&r.q?"qada":r.o)}
     return '<button class="p '+(i==cur?"cur":"")+(open?"":" lock")+cc+'" data-i="'+i+'"><span class="ic'+(p.k=="isha"?" nt":"")+'">'+pIcon(p.k,26)+'</span><div class="n"><b>'+p.n+'</b><small>'+sub+'</small></div><span class="t">'+fmt(p.s)+'</span>'+badge+'</button>'+(i==0?(()=>{const so=now>=p.sr,dd=dhOn(k),ex=T[1]&&now>=T[1].s,lk=!so||ex;return '<button class="p sr'+(lk?" lock":"")+(dd?" k c-m10":"")+'" data-d="1"><span class="ic">'+pIcon("sunrise",26)+'</span><div class="n"><b>الشروق</b><small>'+(dd?"تم أداء صلاة الضحى":!so?"لم يحن الوقت بعد":ex?"فات وقت صلاة الضحى":"اضغط لتسجيل صلاة الضحى (+2)")+'</small></div><span class="t">'+fmt(p.sr)+'</span>'+(dd?'<span class="pt">+2</span>':'<span class="pt none">—</span>')+'</button>'})():"")}).join("");
+  {const tp=$("tip10");if(tp)tp.innerHTML=(!VD&&NAMES.every(n=>log[n[0]]))?'<div class="tip10">'+qT("لتصحيح أي تسجيل، انقر عليه 10 مرات لتعديله","To correct any record, tap it 10 times to edit it")+'</div>':""}
   const sc=score(VD?key(vday(now)):k);$("sc").textContent=sc;$("rg").style.strokeDashoffset=238.8*(1-Math.max(0,Math.min(1,sc/55)));try{if(VD)ringPast(sc);else ringState(sc,now,log)}catch(e){}
   const nx=T.findIndex(p=>p.s>now);
   const np=nx>=0?T[nx]:TN[0];
@@ -1874,7 +1889,7 @@ function tick(){
 const $=s=>document.getElementById(s);
 function openSheet(h){if(typeof qiblaStop=="function")qiblaStop();$("sheet").classList.remove("full");$("ov").classList.remove("full","blur");$("sheet").innerHTML=h;$("ov").classList.add("on")}
 function closeSheet(){if(typeof qiblaStop=="function")qiblaStop();$("ov").classList.remove("on","full","blur");$("sheet").classList.remove("full")}
-$("ov").addEventListener("click",e=>{if(e.target.id=="ov")closeSheet()});
+let PLG_T=0;$("ov").addEventListener("click",e=>{if(e.target.id=="ov"&&Date.now()-PLG_T>1500)closeSheet()});
 
 /* نهاية وقت كل صلاة اليوم: الفجر عند الشروق، والظهر عند العصر، والعصر عند المغرب، والمغرب عند العشاء، والعشاء عند منتصف الليل */
 function prayEndMs(i){const n=new Date();return +[T[0].sr,T[2].s,T[3].s,T[4].s,new Date(n.getFullYear(),n.getMonth(),n.getDate()+1,0,0,0)][i]}
@@ -1883,7 +1898,7 @@ const TAP10={i:-1,n:0,t:0};
 $("list").addEventListener("click",e=>{
   if(VD)return;
   const sb=e.target.closest(".p.sr");
-  if(sb){ensure();const n=new Date();if(T[0]&&T[1]&&n>=T[0].sr&&n<T[1].s){const k0=key(n);S.dh=S.dh||{};if(S.dh[k0])delete S.dh[k0];else S.dh[k0]=1;save();render()}return}
+  if(sb){ensure();const n=new Date(),k0=key(n);S.dh=S.dh||{};if(T[0]&&T[1]&&n>=T[0].sr&&n<T[1].s){if(S.dh[k0])delete S.dh[k0];else S.dh[k0]=1;save();render()}else if(S.dh[k0]){const tn=Date.now();if(TAP10.i===-2&&tn-TAP10.t<=2000)TAP10.n++;else TAP10.n=1;TAP10.i=-2;TAP10.t=tn;if(TAP10.n<10){bkToast(qT("انتهى وقت صلاة الضحى، ولا يمكن تعديل تسجيلها","Duha time has ended, so its record can't be changed"),2000);return}TAP10.n=0;delete S.dh[k0];save();render();bkToast(qT("تم إلغاء تسجيل صلاة الضحى","Duha record removed"),2000)}return}
   const b=e.target.closest(".p");if(!b||b.dataset.i===undefined)return;const p=T[+b.dataset.i];if(new Date()<p.s)return;
   const k=key(new Date()),r=(S.log[k]||{})[p.k]||{o:null,s:0};
   if(r.o==="excuse"){excSheet(k,+b.dataset.i,r);return}
@@ -1892,8 +1907,8 @@ $("list").addEventListener("click",e=>{
     const tn=Date.now(),ti=+b.dataset.i;
     if(TAP10.i===ti&&tn-TAP10.t<=2000)TAP10.n++;else TAP10.n=1;
     TAP10.i=ti;TAP10.t=tn;
-    if(TAP10.n<10){bkToast(qT("انتهى وقت هذه الصلاة، ولا يمكن تعديل تسجيلها","This prayer's time has ended, so its record can't be changed"));return}
-    TAP10.n=0;ovr=true;
+    if(TAP10.n<10){bkToast(qT("انتهى وقت هذه الصلاة، ولا يمكن تعديل تسجيلها","This prayer's time has ended, so its record can't be changed"),2000);return}
+    TAP10.n=0;ovr=true;PLG_T=Date.now();
   }
   const lock=!ovr&&((r.o=="miss"&&!r.q)||r.o=="qada");
   /* خيارات «على وقتها» متاحة في أول 60 دقيقة بعد دخول الوقت فقط */
@@ -1923,7 +1938,7 @@ $("list").addEventListener("click",e=>{
     if(sel=="excuse"&&fem){excStart(k,+b.dataset.i);AMK="";save();closeSheet();render();return}
     if(stale()){sel=null;st=0;draw();return}
     S.log[k]=S.log[k]||{};S.log[k][p.k]=lock?{o:"qada",s:0,w:0,qt:Date.now()}:(ovr&&(sel=="qada"||sel=="miss"))?(sel=="qada"?{o:"qada",s:0,w:0,qt:Date.now()}:{o:"miss",s:0,w:0}):Object.assign({o:sel,s:sn,w:p.k=="isha"?wt:0},p.k=="dhuhr"&&sn2?{s2:1}:{},fem?{f:1}:{},sel=="m5"&&m5late()?{l:1}:{},fem&&sel=="m10"&&jl()?{l:1}:{});
-    save();closeSheet();render()
+    save();closeSheet();render();if(!lock&&!ovr&&sel!="qada"&&sel!="miss"&&sel!="excuse"&&S.adhkar!==false&&Date.now()<prayEndMs(+b.dataset.i))setTimeout(()=>adhOpen(p.k),350)
   };
   $("sheet").onclick=ev=>{
     if(ev.target.closest("#xc")){closeSheet();return} /* إغلاق بدون حفظ */
@@ -1945,6 +1960,86 @@ $("list").addEventListener("click",e=>{
     if(ev.target.id=="clr"){delete S.log[k][p.k];AMK="";save();closeSheet();render()}
   };
 });
+
+
+/* ===== أذكار بعد الصلاة + المسبحة ===== */
+const ADHKAR=[
+ {t:"أستغفر الله",n:3},
+ {t:"اللهم أنت السلام ومنك السلام تباركت يا ذا الجلال والإكرام",n:1},
+ {t:"لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير",n:1},
+ {t:"لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير، لا حول ولا قوة إلا بالله، لا إله إلا الله، ولا نعبد إلا إياه، له النعمة وله الفضل وله الثناء الحسن، لا إله إلا الله مخلصين له الدين ولو كره الكافرون",n:1},
+ {t:"اللهم لا مانع لما أعطيت، ولا معطي لما منعت، ولا ينفع ذا الجد منك الجد",n:1},
+ {h:"آية الكرسي (البقرة: 255)",t:"اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَنْ ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ",n:1},
+ {h:"سورة الإخلاص",t:"بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ ﴿قُلْ هُوَ اللَّهُ أَحَدٌ * اللَّهُ الصَّمَدُ * لَمْ يَلِدْ وَلَمْ يُولَدْ * وَلَمْ يَكُنْ لَهُ كُفُوًا أَحَدٌ﴾",n:1,n3:1},
+ {h:"سورة الفلق",t:"بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ ﴿قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ * مِنْ شَرِّ مَا خَلَقَ * وَمِنْ شَرِّ غَاسِقٍ إِذَا وَقَبَ * وَمِنْ شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ * وَمِنْ شَرِّ حَاسِدٍ إِذَا حَسَدَ﴾",n:1,n3:1},
+ {h:"سورة الناس",t:"بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ ﴿قُلْ أَعُوذُ بِرَبِّ النَّاسِ * مَلِكِ النَّاسِ * إِلَٰهِ النَّاسِ * مِنْ شَرِّ الْوَسْوَاسِ الْخَنَّاسِ * الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ * مِنَ الْجِنَّةِ وَالنَّاسِ﴾",n:1,n3:1},
+ {t:"سبحان الله",n:33},
+ {t:"الحمد لله",n:33},
+ {t:"الله أكبر",n:33},
+ {t:"لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير",n:1},
+ {t:"اللهم أعني على ذكرك وشكرك وحسن عبادتك",n:1}
+];
+const ADHKAR_FM=[
+ {t:"لا إله إلا الله وحده لا شريك له، له الملك وله الحمد يحيي ويميت وهو على كل شيء قدير",n:10},
+ {t:"اللهم أجرني من النار",n:7}
+];
+const ADHKAR_FAJR={t:"اللهم إني أسألك علماً نافعاً، ورزقاً طيباً، وعملاً متقبلاً",n:1};
+function adhList(pk){
+  const fm=(pk==="fajr"||pk==="maghrib");
+  let a=ADHKAR.map(x=>({h:x.h,t:x.t,n:(fm&&x.n3)?3:x.n}));
+  if(fm)a=a.concat(ADHKAR_FM);
+  if(pk==="fajr")a.push(ADHKAR_FAJR);
+  return a;
+}
+function adhOpen(pk){
+  const cur=pk||(()=>{let i=-1;T.forEach((p,j)=>{if(new Date()>=p.s)i=j});return i>=0?T[i].k:"fajr"})();
+  const items=adhList(cur),done=items.map(()=>0);
+  const pname=(NAMES.find(n=>n[0]===cur)||[])[1]||"";
+  const draw=()=>{
+    const _st=$("sheet").scrollTop;
+    const all=items.every((x,i)=>done[i]>=x.n);
+    openSheet('<h2 class="hx"><span>📿 '+qT("أذكار بعد صلاة "+pname,"Adhkar after "+pname)+'</span><button class="xx" id="adhx" aria-label="إغلاق"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></h2>'+
+    '<div class="s">'+qT("انقر على كل ذكر لعدّه، وتقدّمك يُحفظ هنا فقط","Tap each dhikr to count it")+'</div>'+
+    items.map((x,i)=>'<button type="button" class="adk'+(done[i]>=x.n?" done":"")+'" data-adh="'+i+'">'+(x.h?'<div style="font-weight:700;color:var(--ac);margin-bottom:4px">'+x.h+'</div>':"")+'<div class="tx" dir="rtl">'+x.t+'</div><div class="meta"><span>'+(x.n>1?qT("يُقال "+x.n+" مرات","Repeat "+x.n+" times"):qT("مرة واحدة","Once"))+'</span><span class="cnt">'+Math.min(done[i],x.n)+" / "+x.n+(done[i]>=x.n?" ✓":"")+'</span></div></button>').join("")+
+    (all?'<div class="toast" style="text-align:center;font-weight:700">'+qT("تقبّل الله منك 🤍 أكملت أذكار بعد الصلاة","May Allah accept it 🤍 Adhkar complete")+'</div>':"")+
+    '<button class="btn g" id="adhskip">'+qT(all?"إغلاق":"تخطي","Close")+'</button>'+
+    '<button class="btn" id="adhtsb">📿 '+qT("المسبحة","Tasbih")+'</button>');
+    $("sheet").scrollTop=_st;
+    $("sheet").onclick=ev=>{
+      if(ev.target.closest("#adhx")||ev.target.closest("#adhskip")){closeSheet();return}
+      if(ev.target.closest("#adhtsb")){tsbOpen();return}
+      const b=ev.target.closest("[data-adh]");if(!b)return;
+      const i=+b.dataset.adh;if(done[i]>=items[i].n)return;
+      done[i]++;if(navigator.vibrate)navigator.vibrate(done[i]>=items[i].n?[30,40,30]:15);
+      if(items.every((x,j)=>done[j]>=x.n)){S.dhk=S.dhk||{};const dk=key(new Date())+cur;if(!S.dhk[dk]){S.dhk[dk]=1;save()}}
+      draw();
+    };
+  };
+  draw();
+}
+function tsbOpen(){
+  const words=["سبحان الله","الحمد لله","الله أكبر","لا إله إلا الله","أستغفر الله"];
+  let wi=S.tsbW||0,cnt=0;
+  const draw=()=>{
+    openSheet('<h2 class="hx"><span>📿 '+qT("المسبحة","Tasbih")+'</span><button class="xx" id="tsbx" aria-label="إغلاق"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></h2>'+
+    '<div class="seg">'+words.map((w,i)=>'<button type="button" data-tsbw="'+i+'" class="'+(i===wi?"on":"")+'">'+w+'</button>').join("")+'</div>'+
+    '<div class="tsb"><div style="font-size:26px;font-weight:700" dir="rtl">'+words[wi]+'</div>'+
+    '<button type="button" class="big" id="tsbc">'+cnt+'</button>'+
+    '<div class="s">'+qT("المجموع الكلي: ","Total: ")+(S.tsbTot||0)+'</div>'+
+    '<button class="btn g" id="tsbr">'+qT("تصفير العدّاد","Reset counter")+'</button>'+
+    '<button class="btn" id="tsbb">'+qT("أذكار بعد الصلاة","Adhkar after prayer")+'</button></div>');
+    $("sheet").onclick=ev=>{
+      if(ev.target.closest("#tsbx")){closeSheet();return}
+      if(ev.target.closest("#tsbb")){adhOpen();return}
+      const w=ev.target.closest("[data-tsbw]");if(w){wi=+w.dataset.tsbw;S.tsbW=wi;cnt=0;save();draw();return}
+      if(ev.target.closest("#tsbr")){cnt=0;draw();return}
+      if(ev.target.closest("#tsbc")){cnt++;S.tsbTot=(S.tsbTot||0)+1;save();if(navigator.vibrate)navigator.vibrate(cnt%33===0?[30,40,30]:15);draw()}
+    };
+  };
+  draw();
+}
+if(LANG_EN)$("adhb").innerHTML='<span style="font-size:26px">📿</span><span>Adhkar after prayer & tasbih<small>Written adhkar with counters, and an electronic tasbih</small></span>';
+$("adhb").onclick=()=>adhOpen();
 
 $("gear").onclick=()=>{
   const d=Object.assign({},S);psndMig(d);if(NATIVE_AD&&updPending())d.open=Object.assign({},d.open,{upd:true});if(d.prof&&d.prof.gsync)d.prof=Object.assign({},d.prof,{gsync:false});
@@ -1992,6 +2087,7 @@ $("gear").onclick=()=>{
     card("pre","⏰","تنبيهات أخرى",(d.pre?d.pre+" دقيقة قبل الصلاة":"بدون تنبيه قبل الصلاة"),'<div class="row"><label>تنبيه قبل الصلاة</label></div><select id="pr">'+[0,5,10,15,20].map(m=>'<option value="'+m+'" '+((d.pre||0)==m?"selected":"")+'>'+(m?m+" دقيقة قبل الصلاة":"بدون")+'</option>').join("")+'</select>'+((d.pre||0)>0?('<div class="row"><label>نغمة التنبيه قبل الصلاة</label></div><select id="sp">'+PRESND.map(s=>'<option value="'+s[0]+'" '+(d.sndPre==s[0]?"selected":"")+'>'+s[1]+'</option>').join("")+'</select>'+(d.sndPre=="custom"?'<div class="row"><label>'+(d.sndPreName?("الملف: "+d.sndPreName):"لم يُختر ملف بعد")+'</label></div><input type="file" id="sf2" accept="audio/*">':"")+(d.sndPre!="off"?volUI("vl_pre",volPct(d.volPre)):"")+'<button class="btn g pvb'+(PVID=="pv2"?" on":"")+'" id="pv2" style="margin-top:8px">'+pvLabel(PVID=="pv2")+'</button>'):"")+postSndUI(d)+'<div class="row"><label>تذكير الصلوات الفائتة</label><button class="sw '+(d.qrOn!==false?"on":"")+'" id="qrb"></button></div>')+
     card("bg","📱",NATIVE_AD?"الأذونات":"التشغيل في الخلفية",(d.ka!==false?"التشغيل في الخلفية مفعّل":"التشغيل في الخلفية متوقف"),'<div class="row"><label>إبقاء التنبيه يعمل في الخلفية</label><button class="sw '+(d.ka!==false?"on":"")+'" id="kab"></button></div><div class="toast">يشغّل صوتاً صامتاً غير مسموع ليبقى المتصفح نشطاً وقت الأذان (قد يظهر إشعار وسائط، ويستهلك بطارية أكثر قليلاً)</div>'+(NATIVE_AD?'<div class="row"><label>إيقاف الصوت بقلب الجوال على وجهه</label><button class="sw '+(d.flip!==false?"on":"")+'" id="flp"></button></div><div class="toast" style="margin-top:0">عند قلب الهاتف على وجهه يتوقف الأذان ونغمات التنبيه فوراً.</div>':"")+(NATIVE_AD?'<div class="row"><label>صلاحيات الأذان على أندرويد</label></div><div class="toast" style="margin-top:0">فعّلها ليظهر الأذان فوق التطبيقات والشاشة المقفلة.</div><div id="pmx" class="pmx">جارٍ قراءة الحالة…</div>':""))+
     (NATIVE_AD?card("wdg","🖼️",qT("الودجت","Widget"),qT("الشفافية: ","Transparency: ")+wtP(d.wtr)+"%",'<div class="row"><label>'+qT("شفافية خلفية الودجت","Widget background transparency")+'</label><b id="wtr_v">'+wtP(d.wtr)+'%</b></div><input type="range" class="vlr" id="wtr" min="0" max="100" step="5" value="'+wtP(d.wtr)+'"><div class="toast">'+qT("0% = خلفية الودجت واضحة بالكامل، وكلما زادت النسبة صارت أشفّ. يظهر التغيير في الودجت بعد حفظ التغييرات. ويمكنك أيضاً تعديلها مباشرة من الودجت بالضغط على أيقونة ◐.","0% = fully opaque widget background; higher values make it more transparent. The change appears on the widget after saving. You can also change it directly from the widget by tapping the ◐ icon.")+'</div>'+wpinUI(d)):"")+
+    card("adh","📿",qT("أذكار بعد الصلاة","Adhkar after prayer"),d.adhkar===false?qT("لا تظهر بعد التسجيل","Not shown after logging"):qT("تظهر بعد تسجيل الصلاة","Shown after logging a prayer"),'<div class="row"><label>'+qT("إظهار الأذكار بعد تسجيل الصلاة","Show adhkar after logging a prayer")+'</label><button class="sw '+(d.adhkar===false?"":"on")+'" id="adhsw"></button></div><div class="toast">'+qT("أذكار ما بعد الصلاة بعدّادات لمس، والمسبحة متاحة دائماً من الشاشة الرئيسية.","Post-prayer adhkar with tap counters; the tasbih is always available from the home screen.")+'</div>')+
     card("don","☕",qT("ادعم ميقات","Support Meeqat"),qT("اشتر لنا قهوة","Buy us a coffee"),kofiBody())+
     (NATIVE_AD?card("upd","⬆️",qT("التحديثات","Updates"),updSum(),updBody()):"")+
     card("abt","ℹ️",qT("معلومات ومشاركة ميقات","Meeqat info & sharing"),qT("التعريف بالتطبيق ومشاركة آخر نسخة","About the app & share the latest version"),abtBody())+
@@ -2030,12 +2126,12 @@ $("gear").onclick=()=>{
     if(id=="wpin_prayer"||id=="wpin_today"){grab();d._wp=0;draw();wpinGo(id=="wpin_today"?"today":"prayer");return}
     if(id=="rsx"){grab();d._rc=0;draw()}
     if(id=="rst2"){const w=$("rsw");if(!w||!/^(حذف|delete)$/i.test(w.value.trim()))return;d._rc=0;S.log={};save();TD="";render();draw();$("ts")&&($("ts").textContent="تم حذف سجل الصلوات، البداية من الصفر ✓")}if(id=="pf_gs")return;if(id=="am"){grab();d.mode=d.mode=="auto"?"manual":"auto";draw();if(d.mode=="auto")$("gl").click()}
-    if(id.slice(0,3)=="pm_"){grab();const k=id.slice(3);d.pm=Object.assign({},d.pm);d.pm[k]=(d.pm[k]===false);draw()}if(id=="kab"){grab();d.ka=(d.ka===false);draw()}if(id=="flp"){grab();d.flip=(d.flip===false);draw()}if(id=="qrb"){grab();d.qrOn=(d.qrOn===false);draw()}
+    if(id.slice(0,3)=="pm_"){grab();const k=id.slice(3);d.pm=Object.assign({},d.pm);d.pm[k]=(d.pm[k]===false);draw()}if(id=="kab"){grab();d.ka=(d.ka===false);draw()}if(id=="flp"){grab();d.flip=(d.flip===false);draw()}if(id=="qrb"){grab();d.qrOn=(d.qrOn===false);draw()}if(id=="adhsw"){grab();d.adhkar=(d.adhkar===false);draw()}
     if(id=="nt"){grab();d.notif=!d.notif;if(!d.notif&&(PVID=="pv"))stopSound();if(d.notif&&"Notification"in window&&Notification.permission!="granted"){try{const r=await Notification.requestPermission();if(r!="granted"){$("ts")&&($("ts").textContent="الإشعارات غير مفعّلة في المتصفح، سيعمل الصوت فقط")}}catch(e){}}draw()}
     if(id=="gl"){grab();$("ts").textContent="جارٍ تحديد الموقع…";
       if(!navigator.geolocation){$("ts").textContent="المتصفح لا يدعم تحديد الموقع، أدخل الإحداثيات يدوياً.";return}
       navigator.geolocation.getCurrentPosition(p=>{d.lat=p.coords.latitude;d.lng=p.coords.longitude;d.city="موقعي الحالي";d.mode="auto";d.locName="";draw();$("ts").textContent="تم تحديد الموقع ✓ — جارٍ تحديد اسم المدينة…";const la=d.lat,lo=d.lng;locName(la,lo).then(n=>{if(d.lat!==la||d.lng!==lo)return;d.locName=n;const df=ccDefaults(LOC_CC);if(df&&d.mAuto!==false&&$("ts")){d.method=df.method;d.asr=df.asr;d.mAuto=true;draw()}if($("ts"))$("ts").textContent="تم تحديد الموقع ✓"+(n?" · 📍 "+n:"")})},()=>{$("ts").textContent="تعذّر تحديد الموقع، اختر مدينة أو أدخل الإحداثيات يدوياً."},{timeout:10000})}
-    if(id=="sv"){grab();const pe_=profErr();if(pe_){d.open=Object.assign({},d.open,{prof:true});draw();const t=$("pf_ts");if(t){t.textContent=pe_;t.style.color="var(--bad)";t.style.fontWeight="700";t.scrollIntoView({block:"center"})}return}Object.assign(S,{prof:d.prof,mode:d.mode,city:d.city,lat:d.lat,lng:d.lng,method:d.method,asr:d.asr,tf:d.tf,snd:d.snd,sndName:d.sndName,sndPre:d.sndPre,sndPreName:d.sndPreName,pre:d.pre,notif:d.notif,ka:d.ka,flip:d.flip,qrOn:d.qrOn,wtr:wtP(d.wtr),vol:d.vol,volPre:d.volPre,volA20:d.volA20,volA60:d.volA60,volE10:d.volE10,pm:d.pm,sndA20:d.sndA20,sndA20Name:d.sndA20Name,sndA60:d.sndA60,sndA60Name:d.sndA60Name,sndE10:d.sndE10,sndE10Name:d.sndE10Name,locName:d.locName,mAuto:d.mAuto});if(!CITIES[S.city]&&S.city!="موقعي الحالي")S.city="موقع مخصص";save();TD="";closeSheet();render();kaSync(true);if(S.notif)showUb();else hideUb()}
+    if(id=="sv"){grab();const pe_=profErr();if(pe_){d.open=Object.assign({},d.open,{prof:true});draw();const t=$("pf_ts");if(t){t.textContent=pe_;t.style.color="var(--bad)";t.style.fontWeight="700";t.scrollIntoView({block:"center"})}return}Object.assign(S,{adhkar:d.adhkar,prof:d.prof,mode:d.mode,city:d.city,lat:d.lat,lng:d.lng,method:d.method,asr:d.asr,tf:d.tf,snd:d.snd,sndName:d.sndName,sndPre:d.sndPre,sndPreName:d.sndPreName,pre:d.pre,notif:d.notif,ka:d.ka,flip:d.flip,qrOn:d.qrOn,wtr:wtP(d.wtr),vol:d.vol,volPre:d.volPre,volA20:d.volA20,volA60:d.volA60,volE10:d.volE10,pm:d.pm,sndA20:d.sndA20,sndA20Name:d.sndA20Name,sndA60:d.sndA60,sndA60Name:d.sndA60Name,sndE10:d.sndE10,sndE10Name:d.sndE10Name,locName:d.locName,mAuto:d.mAuto});if(!CITIES[S.city]&&S.city!="موقعي الحالي")S.city="موقع مخصص";save();TD="";closeSheet();render();kaSync(true);if(S.notif)showUb();else hideUb()}
   };
 };
 /* تصفّح الأيام السابقة في الصفحة الرئيسية: السحب لليسار = اليوم السابق، ولليمين = العودة نحو اليوم (عرض فقط) */
