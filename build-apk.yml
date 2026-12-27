@@ -1,0 +1,2641 @@
+name: Build APK
+on:
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: 'ملاحظات التحديث (اختياري، وإلا تُستخدم رسالة آخر تعديل)'
+        required: false
+        default: ''
+  push:
+    branches: [main, master]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: meeqat-apk
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm install
+      - run: npx cap add android
+      - run: npx capacitor-assets generate --android
+      - run: npx cap sync android
+      - name: App name by system language (Arabic = ميقات, others = Meeqat)
+        run: |
+          python3 - <<'PY'
+          import re,os
+          d='android/app/src/main/res'
+          p=d+'/values/strings.xml'
+          s=open(p,encoding='utf-8').read()
+          s,n=re.subn(r'(<string name="(?:app_name|title_activity_main)">)[^<]*(</string>)',r'\1Meeqat\2',s)
+          assert n==2,'strings.xml: app_name/title_activity_main not found'
+          open(p,'w',encoding='utf-8').write(s)
+          os.makedirs(d+'/values-ar',exist_ok=True)
+          ar="""<?xml version='1.0' encoding='utf-8'?>
+          <resources>
+              <string name="app_name">ميقات</string>
+              <string name="title_activity_main">ميقات</string>
+          </resources>
+          """
+          open(d+'/values-ar/strings.xml','w',encoding='utf-8').write(ar)
+          print(open(p,encoding='utf-8').read())
+          print(ar)
+          PY
+      - name: Native adhan (Java sources)
+        run: |
+          D=android/app/src/main/java/com/murhaf/meeqat
+          mkdir -p $D
+          cat > $D/MainActivity.java <<'JAVA_0'
+          package com.murhaf.meeqat;
+
+          import android.app.KeyguardManager;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.view.WindowManager;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              private static MainActivity inst;
+              private final Handler handler = new Handler(Looper.getMainLooper());
+              private final Runnable releaseTask = new Runnable() {
+                  @Override
+                  public void run() {
+                      endAdhanScreen();
+                  }
+              };
+              private boolean adhanScreen = false;
+
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(AdhanPlugin.class);
+                  super.onCreate(savedInstanceState);
+                  inst = this;
+                  applyAdhanFlags(getIntent());
+              }
+
+              @Override
+              protected void onNewIntent(Intent intent) {
+                  super.onNewIntent(intent);
+                  setIntent(intent);
+                  applyAdhanFlags(intent);
+              }
+
+              @Override
+              public void onStart() {
+                  super.onStart();
+                  getBridge().getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);
+              }
+
+              @Override
+              public void onDestroy() {
+                  handler.removeCallbacks(releaseTask);
+                  if (inst == this) inst = null;
+                  super.onDestroy();
+              }
+
+              /** Called when the adhan sound ends or is stopped: lets the screen turn off again. */
+              static void releaseAdhanScreen() {
+                  final MainActivity a = inst;
+                  if (a == null) return;
+                  a.runOnUiThread(new Runnable() {
+                      @Override
+                      public void run() {
+                          a.endAdhanScreen();
+                      }
+                  });
+              }
+
+              private void applyAdhanFlags(Intent intent) {
+                  if (intent != null && intent.getBooleanExtra("adhan", false)) {
+                      adhanScreen = true;
+                      if (Build.VERSION.SDK_INT >= 27) {
+                          setShowWhenLocked(true);
+                          setTurnScreenOn(true);
+                      } else {
+                          getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                                  | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+                      }
+                      getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                      // safety net in case the service is killed before it reports the end of the sound
+                      handler.removeCallbacks(releaseTask);
+                      handler.postDelayed(releaseTask, 10 * 60 * 1000L);
+                  }
+              }
+
+              private void endAdhanScreen() {
+                  if (!adhanScreen) return;
+                  adhanScreen = false;
+                  handler.removeCallbacks(releaseTask);
+                  try {
+                      getIntent().removeExtra("adhan");
+                  } catch (Exception e) { }
+                  try {
+                      getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                      if (Build.VERSION.SDK_INT >= 27) {
+                          setTurnScreenOn(false);
+                          setShowWhenLocked(false);
+                      } else {
+                          getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                                  | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+                      }
+                      KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+                      if (km != null && km.isKeyguardLocked()) {
+                          // phone was locked: send the app away so the screen can time out by itself
+                          moveTaskToBack(true);
+                      }
+                  } catch (Exception e) { }
+              }
+          }
+          JAVA_0
+          cat > $D/AdhanScheduler.java <<'JAVA_1'
+          package com.murhaf.meeqat;
+
+          import android.app.AlarmManager;
+          import android.app.PendingIntent;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.os.Build;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+
+          final class AdhanScheduler {
+              static final String PREF = "meeqat_adhan";
+              static final String ACTION = "com.murhaf.meeqat.ADHAN";
+
+              private AdhanScheduler() {}
+
+              static void save(Context c, String json) {
+                  c.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString("items", json).apply();
+              }
+
+              static void setDone(Context c, String json) {
+                  c.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString("done", json).apply();
+              }
+
+              static boolean isDone(Context c, String day, String key) {
+                  try {
+                      JSONArray a = new JSONArray(c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString("done", "[]"));
+                      String k = day + "|" + key;
+                      for (int i = 0; i < a.length(); i++) {
+                          if (k.equals(a.getString(i))) return true;
+                      }
+                  } catch (Exception e) { }
+                  return false;
+              }
+
+              static boolean canExact(Context c) {
+                  if (Build.VERSION.SDK_INT >= 31) {
+                      AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+                      return am.canScheduleExactAlarms();
+                  }
+                  return true;
+              }
+
+              private static int flags() {
+                  int f = PendingIntent.FLAG_UPDATE_CURRENT;
+                  if (Build.VERSION.SDK_INT >= 23) f |= PendingIntent.FLAG_IMMUTABLE;
+                  return f;
+              }
+
+              private static Intent baseIntent(Context c) {
+                  Intent in = new Intent(c, AdhanReceiver.class);
+                  in.setAction(ACTION);
+                  return in;
+              }
+
+              private static int subIdx(String kind, String sub) {
+                  if ("adhan".equals(kind)) return 0;
+                  if ("pre".equals(kind)) return 1;
+                  if ("a20".equals(sub)) return 2;
+                  if ("a60".equals(sub)) return 3;
+                  if ("e10".equals(sub)) return 4;
+                  return 5;
+              }
+
+              static void cancelAll(Context c) {
+                  try {
+                      SharedPreferences sp = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+                      JSONArray codes = new JSONArray(sp.getString("codes", "[]"));
+                      AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+                      for (int i = 0; i < codes.length(); i++) {
+                          try {
+                              PendingIntent pi = PendingIntent.getBroadcast(c, codes.getInt(i), baseIntent(c), flags());
+                              am.cancel(pi);
+                          } catch (Exception e) { }
+                      }
+                      sp.edit().putString("codes", "[]").apply();
+                  } catch (Exception e) { }
+              }
+
+              static int scheduleAll(Context c) {
+                  cancelAll(c);
+                  int n = 0;
+                  try {
+                      SharedPreferences sp = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+                      JSONArray items = new JSONArray(sp.getString("items", "[]"));
+                      AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+                      long now = System.currentTimeMillis();
+                      JSONArray codes = new JSONArray();
+                      for (int i = 0; i < items.length(); i++) {
+                          try {
+                              JSONObject o = items.getJSONObject(i);
+                              long t = o.getLong("t");
+                              if (t <= now + 1000) continue;
+                              String kind = o.optString("kind", "adhan");
+                              String sub = o.optString("sub", "");
+                              int code = (int) (((t / 60000L) * 16L + subIdx(kind, sub)) & 0x7fffffffL);
+                              Intent in = baseIntent(c);
+                              in.putExtra("key", o.optString("key"));
+                              in.putExtra("name", o.optString("name"));
+                              in.putExtra("sound", o.optString("sound"));
+                              in.putExtra("kind", kind);
+                              in.putExtra("sub", sub);
+                              in.putExtra("day", o.optString("day"));
+                              in.putExtra("title", o.optString("title"));
+                              in.putExtra("body", o.optString("body"));
+                              in.putExtra("vol", (float) o.optDouble("vol", 1.0));
+                              PendingIntent pi = PendingIntent.getBroadcast(c, code, in, flags());
+                              if ("adhan".equals(kind)) {
+                                  PendingIntent show = PendingIntent.getActivity(c, code, new Intent(c, MainActivity.class), flags());
+                                  am.setAlarmClock(new AlarmManager.AlarmClockInfo(t, show), pi);
+                              } else {
+                                  am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pi);
+                              }
+                              codes.put(code);
+                              n++;
+                          } catch (Exception e) { }
+                      }
+                      sp.edit().putString("codes", codes.toString()).apply();
+                  } catch (Exception e) { }
+                  return n;
+              }
+          }
+          JAVA_1
+          cat > $D/AdhanReceiver.java <<'JAVA_2'
+          package com.murhaf.meeqat;
+
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.os.Build;
+
+          public class AdhanReceiver extends BroadcastReceiver {
+              private static String s(Intent i, String k) {
+                  String v = i.getStringExtra(k);
+                  return v == null ? "" : v;
+              }
+
+              @Override
+              public void onReceive(Context context, Intent intent) {
+                  try {
+                      String kind = s(intent, "kind");
+                      if (kind.isEmpty()) kind = "adhan";
+                      String key = s(intent, "key");
+                      String day = s(intent, "day");
+                      String sub = s(intent, "sub");
+                      String sound = s(intent, "sound");
+                      String title = s(intent, "title");
+                      String body = s(intent, "body");
+                      if (title.isEmpty()) title = "حان وقت صلاة " + s(intent, "name");
+
+                      if ("post".equals(kind) && AdhanScheduler.isDone(context, day, key)) return;
+
+                      if (sound.isEmpty() || "off".equals(sound)) {
+                          AdhanNotif.post(context, AdhanNotif.idFor(kind, key, day, sub), title, body);
+                          return;
+                      }
+
+                      Intent svc = new Intent(context, AdhanService.class);
+                      if (intent.getExtras() != null) svc.putExtras(intent.getExtras());
+                      svc.putExtra("kind", kind);
+                      svc.putExtra("title", title);
+                      if (Build.VERSION.SDK_INT >= 26) {
+                          context.startForegroundService(svc);
+                      } else {
+                          context.startService(svc);
+                      }
+                  } catch (Exception e) { }
+              }
+          }
+          JAVA_2
+          cat > $D/BootReceiver.java <<'JAVA_3'
+          package com.murhaf.meeqat;
+
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+
+          public class BootReceiver extends BroadcastReceiver {
+              @Override
+              public void onReceive(Context context, Intent intent) {
+                  try {
+                      AdhanScheduler.scheduleAll(context);
+                      PrayerWidget.refreshAll(context);
+                      TodayWidget.refreshAll(context);
+                  } catch (Exception e) { }
+              }
+          }
+          JAVA_3
+          cat > $D/AdhanService.java <<'JAVA_4'
+          package com.murhaf.meeqat;
+
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.app.Service;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.pm.ServiceInfo;
+          import android.content.res.AssetFileDescriptor;
+          import android.hardware.Sensor;
+          import android.hardware.SensorEvent;
+          import android.hardware.SensorEventListener;
+          import android.hardware.SensorManager;
+          import android.media.AudioAttributes;
+          import android.media.MediaPlayer;
+          import android.media.RingtoneManager;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.IBinder;
+          import android.os.PowerManager;
+          import android.os.SystemClock;
+          import android.provider.Settings;
+          import androidx.core.app.NotificationCompat;
+
+          public class AdhanService extends Service implements SensorEventListener {
+              public static volatile boolean playing = false;
+              public static volatile String curKey = "";
+              public static volatile String curKind = "";
+              private static final String CH = "meeqat_adhan";
+              private static final int NID = 4711;
+              private MediaPlayer mp;
+              private PowerManager.WakeLock wl;
+              private String pendTitle = null;
+              private String pendBody = "";
+              private int pendId = 0;
+              private SensorManager sm;
+              private boolean flipArmed = false;
+              private long faceDownSince = 0;
+              private float vol = 1f;
+
+              @Override
+              public IBinder onBind(Intent intent) {
+                  return null;
+              }
+
+              public static void stopNow(Context c) {
+                  try {
+                      Intent s = new Intent(c, AdhanService.class);
+                      s.setAction("STOP");
+                      c.startService(s);
+                  } catch (Exception e) { }
+              }
+
+              private static String str(Intent i, String k) {
+                  String v = i.getStringExtra(k);
+                  return v == null ? "" : v;
+              }
+
+              @Override
+              public int onStartCommand(Intent i, int flags, int startId) {
+                  if (i != null && "STOP".equals(i.getAction())) {
+                      stopAll();
+                      return START_NOT_STICKY;
+                  }
+                  if (i == null) {
+                      stopSelf();
+                      return START_NOT_STICKY;
+                  }
+                  String key = str(i, "key");
+                  String name = str(i, "name");
+                  String sound = str(i, "sound");
+                  String kind = str(i, "kind");
+                  String sub = str(i, "sub");
+                  String day = str(i, "day");
+                  String title = str(i, "title");
+                  String body = str(i, "body");
+                  float vv = i.getFloatExtra("vol", 1f);
+                  vol = (vv >= 0.05f && vv <= 1f) ? vv : 1f;
+                  if (kind.isEmpty()) kind = "adhan";
+                  if (title.isEmpty()) title = "حان وقت صلاة " + name;
+                  boolean isAdhan = "adhan".equals(kind);
+
+                  // an alert that was still active keeps its notification in the shade
+                  if (pendTitle != null) {
+                      AdhanNotif.post(this, pendId, pendTitle, pendBody);
+                  }
+                  pendTitle = title;
+                  pendBody = body;
+                  pendId = AdhanNotif.idFor(kind, key, day, sub);
+
+                  makeChannel();
+                  Intent open = new Intent(this, MainActivity.class);
+                  open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                  if (isAdhan) {
+                      open.putExtra("adhan", true);
+                      open.putExtra("key", key);
+                  }
+                  int imm = Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0;
+                  PendingIntent pi = PendingIntent.getActivity(this, 11, open, PendingIntent.FLAG_UPDATE_CURRENT | imm);
+                  Intent stop = new Intent(this, AdhanService.class);
+                  stop.setAction("STOP");
+                  PendingIntent sp = PendingIntent.getService(this, 12, stop, PendingIntent.FLAG_UPDATE_CURRENT | imm);
+
+                  NotificationCompat.Builder nb = new NotificationCompat.Builder(this, CH)
+                          .setSmallIcon(R.drawable.ic_stat_meeqat)
+                          .setColor(0xFF0B5D49)
+                          .setContentTitle(title)
+                          .setContentText(body.isEmpty() ? "ميقات" : body)
+                          .setCategory(NotificationCompat.CATEGORY_ALARM)
+                          .setPriority(NotificationCompat.PRIORITY_MAX)
+                          .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                          .setOngoing(true)
+                          .setContentIntent(pi)
+                          .addAction(0, "إيقاف الصوت", sp);
+                  if (isAdhan) nb.setFullScreenIntent(pi, true);
+                  Notification n = nb.build();
+                  try {
+                      if (Build.VERSION.SDK_INT >= 29) {
+                          startForeground(NID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+                      } else {
+                          startForeground(NID, n);
+                      }
+                  } catch (Exception e) { }
+
+                  try {
+                      PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                      if (wl == null) wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "meeqat:adhan");
+                      if (!wl.isHeld()) wl.acquire(15 * 60 * 1000L);
+                  } catch (Exception e) { }
+
+                  curKey = key;
+                  curKind = kind;
+                  play(sound);
+
+                  if (isAdhan) {
+                      try {
+                          if (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this)) {
+                              startActivity(open);
+                          }
+                      } catch (Exception e) { }
+                  }
+                  return START_NOT_STICKY;
+              }
+
+              private void makeChannel() {
+                  if (Build.VERSION.SDK_INT >= 26) {
+                      NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                      if (nm.getNotificationChannel(CH) == null) {
+                          NotificationChannel ch = new NotificationChannel(CH, "الأذان", NotificationManager.IMPORTANCE_HIGH);
+                          ch.setSound(null, null);
+                          ch.enableVibration(true);
+                          ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                          nm.createNotificationChannel(ch);
+                      }
+                  }
+              }
+
+              private void play(String sound) {
+                  stopPlayer();
+                  try {
+                      mp = new MediaPlayer();
+                      mp.setAudioAttributes(new AudioAttributes.Builder()
+                              .setUsage(AudioAttributes.USAGE_ALARM)
+                              .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                              .build());
+                      int res = 0;
+                      if (sound.startsWith("a_") || sound.startsWith("p_")) {
+                          res = getResources().getIdentifier(sound, "raw", getPackageName());
+                      }
+                      if (res != 0) {
+                          AssetFileDescriptor afd = getResources().openRawResourceFd(res);
+                          mp.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
+                          afd.close();
+                      } else {
+                          Uri u = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+                          mp.setDataSource(this, u);
+                      }
+                      mp.setVolume(vol, vol);
+                      mp.setOnCompletionListener(m -> stopAll());
+                      mp.setOnErrorListener((m, what, extra) -> {
+                          stopAll();
+                          return true;
+                      });
+                      mp.prepare();
+                      mp.start();
+                      playing = true;
+                      startFlip();
+                  } catch (Exception e) {
+                      stopAll();
+                  }
+              }
+
+              /* flip the phone face-down to silence the adhan / alert tone */
+              private boolean flipOn() {
+                  try {
+                      return getSharedPreferences(AdhanScheduler.PREF, Context.MODE_PRIVATE).getBoolean("flip", true);
+                  } catch (Exception e) {
+                      return true;
+                  }
+              }
+
+              private void startFlip() {
+                  try {
+                      stopFlip();
+                      if (!flipOn()) return;
+                      sm = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+                      Sensor acc = sm == null ? null : sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+                      if (acc == null) return;
+                      flipArmed = false;
+                      faceDownSince = 0;
+                      sm.registerListener(this, acc, SensorManager.SENSOR_DELAY_NORMAL);
+                  } catch (Exception e) { }
+              }
+
+              private void stopFlip() {
+                  try {
+                      if (sm != null) sm.unregisterListener(this);
+                  } catch (Exception e) { }
+                  sm = null;
+              }
+
+              @Override
+              public void onSensorChanged(SensorEvent e) {
+                  float x = e.values[0];
+                  float y = e.values[1];
+                  float z = e.values[2];
+                  boolean down = z < -7.0f && Math.abs(x) < 5.0f && Math.abs(y) < 5.0f;
+                  if (!down) {
+                      if (z > -4.0f) flipArmed = true;
+                      faceDownSince = 0;
+                      return;
+                  }
+                  if (!flipArmed) return;
+                  long now = SystemClock.elapsedRealtime();
+                  if (faceDownSince == 0) {
+                      faceDownSince = now;
+                  } else if (now - faceDownSince >= 350) {
+                      stopAll();
+                  }
+              }
+
+              @Override
+              public void onAccuracyChanged(Sensor sensor, int accuracy) { }
+
+              private void stopPlayer() {
+                  try {
+                      if (mp != null) {
+                          try { mp.stop(); } catch (Exception e) { }
+                          mp.release();
+                      }
+                  } catch (Exception e) { }
+                  mp = null;
+              }
+
+              private void stopAll() {
+                  boolean wasAdhan = "adhan".equals(curKind);
+                  stopFlip();
+                  playing = false;
+                  curKey = "";
+                  curKind = "";
+                  stopPlayer();
+                  try {
+                      if (wl != null && wl.isHeld()) wl.release();
+                  } catch (Exception e) { }
+                  try {
+                      if (Build.VERSION.SDK_INT >= 24) {
+                          stopForeground(Service.STOP_FOREGROUND_REMOVE);
+                      } else {
+                          stopForeground(true);
+                      }
+                  } catch (Exception e) { }
+                  // leave a normal notification in the shade after the sound ends
+                  if (pendTitle != null) {
+                      AdhanNotif.post(this, pendId, pendTitle, pendBody);
+                      pendTitle = null;
+                  }
+                  if (wasAdhan) MainActivity.releaseAdhanScreen();
+                  stopSelf();
+              }
+
+              @Override
+              public void onDestroy() {
+                  stopFlip();
+                  playing = false;
+                  curKey = "";
+                  curKind = "";
+                  stopPlayer();
+                  try {
+                      if (wl != null && wl.isHeld()) wl.release();
+                  } catch (Exception e) { }
+                  super.onDestroy();
+              }
+          }
+          JAVA_4
+          cat > $D/AdhanPlugin.java <<'JAVA_5'
+          package com.murhaf.meeqat;
+
+          import android.Manifest;
+          import android.app.Activity;
+          import android.app.NotificationManager;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.ClipData;
+          import android.content.ComponentName;
+          import android.appwidget.AppWidgetManager;
+          import android.content.pm.PackageInfo;
+          import android.content.SharedPreferences;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.PowerManager;
+          import android.provider.Settings;
+          import android.util.Base64;
+          import androidx.activity.result.ActivityResult;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.app.NotificationManagerCompat;
+          import androidx.core.content.FileProvider;
+          import com.getcapacitor.JSArray;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.ActivityCallback;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import java.io.ByteArrayOutputStream;
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.io.InputStream;
+          import java.io.OutputStream;
+          import java.nio.charset.StandardCharsets;
+
+          @CapacitorPlugin(name = "Adhan")
+          public class AdhanPlugin extends Plugin {
+              private String pendingBackup = "";
+
+              @PluginMethod
+              public void getInfo(PluginCall call) {
+                  JSObject r = new JSObject();
+                  try {
+                      PackageInfo pi = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0);
+                      long code = Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : (long) pi.versionCode;
+                      r.put("code", code);
+                      r.put("name", pi.versionName == null ? "" : pi.versionName);
+                      String installer = "";
+                      try {
+                          if (Build.VERSION.SDK_INT >= 30) installer = getContext().getPackageManager().getInstallSourceInfo(getContext().getPackageName()).getInstallingPackageName();
+                          else installer = getContext().getPackageManager().getInstallerPackageName(getContext().getPackageName());
+                      } catch (Exception e2) { }
+                      r.put("installer", installer == null ? "" : installer);
+                  } catch (Exception e) { }
+                  call.resolve(r);
+              }
+
+              @PluginMethod
+              public void schedule(PluginCall call) {
+                  try {
+                      JSArray items = call.getArray("items");
+                      AdhanScheduler.save(getContext(), items == null ? "[]" : items.toString());
+                      int n = AdhanScheduler.scheduleAll(getContext());
+                      JSObject r = new JSObject();
+                      r.put("scheduled", n);
+                      r.put("exact", AdhanScheduler.canExact(getContext()));
+                      call.resolve(r);
+                  } catch (Exception e) {
+                      call.reject(String.valueOf(e.getMessage()));
+                  }
+              }
+
+              @PluginMethod
+              public void setDone(PluginCall call) {
+                  try {
+                      JSArray keys = call.getArray("keys");
+                      AdhanScheduler.setDone(getContext(), keys == null ? "[]" : keys.toString());
+                  } catch (Exception e) { }
+                  call.resolve();
+              }
+
+              @PluginMethod
+              public void setOptions(PluginCall call) {
+                  try {
+                      Boolean flip = call.getBoolean("flip", true);
+                      getContext().getSharedPreferences(AdhanScheduler.PREF, Context.MODE_PRIVATE)
+                              .edit().putBoolean("flip", flip == null ? true : flip).apply();
+                  } catch (Exception e) { }
+                  call.resolve();
+              }
+
+              @PluginMethod
+              public void setWidgetData(PluginCall call) {
+                  try {
+                      JSObject d = call.getObject("data");
+                      PrayerWidget.saveData(getContext(), d == null ? "{}" : d.toString());
+                      PrayerWidget.refreshAll(getContext());
+                      TodayWidget.refreshAll(getContext());
+                  } catch (Exception e) { }
+                  call.resolve();
+              }
+
+              @PluginMethod
+              public void setWidgetScene(PluginCall call) {
+                  try {
+                      String key = call.getString("key", "");
+                      String b64 = call.getString("data", "");
+                      if (key == null || !key.matches("[a-z]{3,10}") || b64 == null || b64.isEmpty()) {
+                          call.reject("bad");
+                          return;
+                      }
+                      int comma = b64.indexOf(',');
+                      if (b64.startsWith("data:") && comma >= 0) b64 = b64.substring(comma + 1);
+                      byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+                      File dir = new File(getContext().getFilesDir(), "wscenes");
+                      if (!dir.exists()) dir.mkdirs();
+                      FileOutputStream fo = new FileOutputStream(WidgetBg.sceneFile(getContext(), key));
+                      fo.write(bytes);
+                      fo.flush();
+                      fo.close();
+                      call.resolve();
+                  } catch (Exception e) {
+                      call.reject(String.valueOf(e.getMessage()));
+                  }
+              }
+
+              /* ---- widget: ask the system to pin a widget on the home screen ---- */
+              @PluginMethod
+              public void pinWidget(PluginCall call) {
+                  JSObject r = new JSObject();
+                  try {
+                      String type = call.getString("type", "prayer");
+                      Context c = getContext();
+                      AppWidgetManager m = AppWidgetManager.getInstance(c);
+                      if (Build.VERSION.SDK_INT >= 26 && m.isRequestPinAppWidgetSupported()) {
+                          ComponentName cn = new ComponentName(c, "today".equals(type) ? TodayWidget.class : PrayerWidget.class);
+                          boolean ok = m.requestPinAppWidget(cn, null, null);
+                          r.put("supported", true);
+                          r.put("requested", ok);
+                      } else {
+                          r.put("supported", false);
+                          r.put("requested", false);
+                      }
+                      call.resolve(r);
+                  } catch (Exception e) {
+                      call.reject(String.valueOf(e.getMessage()));
+                  }
+              }
+
+              /* transparency changed directly from the widget: the app reads it once, then acknowledges it */
+              @PluginMethod
+              public void getWidgetTr(PluginCall call) {
+                  JSObject r = new JSObject();
+                  try {
+                      SharedPreferences sp = getContext().getSharedPreferences(PrayerWidget.PREF, Context.MODE_PRIVATE);
+                      r.put("tr", sp.getInt("tr", -1));
+                      r.put("dirty", sp.getBoolean("tr_dirty", false));
+                  } catch (Exception e) { }
+                  call.resolve(r);
+              }
+
+              @PluginMethod
+              public void ackWidgetTr(PluginCall call) {
+                  try {
+                      getContext().getSharedPreferences(PrayerWidget.PREF, Context.MODE_PRIVATE).edit().putBoolean("tr_dirty", false).apply();
+                  } catch (Exception e) { }
+                  call.resolve();
+              }
+
+              /* ---- local backup: the user chooses where to save / which file to import ---- */
+              @PluginMethod
+              public void saveBackup(PluginCall call) {
+                  String name = call.getString("name", "meeqat-backup.json");
+                  String data = call.getString("data", "");
+                  if (data == null || data.isEmpty()) {
+                      call.reject("empty");
+                      return;
+                  }
+                  pendingBackup = data;
+                  Intent in = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                  in.addCategory(Intent.CATEGORY_OPENABLE);
+                  in.setType("application/json");
+                  in.putExtra(Intent.EXTRA_TITLE, name);
+                  startActivityForResult(call, in, "saveBackupResult");
+              }
+
+              @ActivityCallback
+              private void saveBackupResult(PluginCall call, ActivityResult result) {
+                  if (call == null) return;
+                  JSObject r = new JSObject();
+                  try {
+                      if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) {
+                          r.put("saved", false);
+                          call.resolve(r);
+                          return;
+                      }
+                      Uri uri = result.getData().getData();
+                      OutputStream os = getContext().getContentResolver().openOutputStream(uri, "wt");
+                      if (os == null) {
+                          call.reject("stream");
+                          return;
+                      }
+                      os.write(pendingBackup.getBytes(StandardCharsets.UTF_8));
+                      os.flush();
+                      os.close();
+                      pendingBackup = "";
+                      r.put("saved", true);
+                      call.resolve(r);
+                  } catch (Exception e) {
+                      call.reject(String.valueOf(e.getMessage()));
+                  }
+              }
+
+              @PluginMethod
+              public void pickBackup(PluginCall call) {
+                  Intent in = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                  in.addCategory(Intent.CATEGORY_OPENABLE);
+                  in.setType("*/*");
+                  startActivityForResult(call, in, "pickBackupResult");
+              }
+
+              @ActivityCallback
+              private void pickBackupResult(PluginCall call, ActivityResult result) {
+                  if (call == null) return;
+                  JSObject r = new JSObject();
+                  try {
+                      if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) {
+                          call.resolve(r);
+                          return;
+                      }
+                      Uri uri = result.getData().getData();
+                      InputStream is = getContext().getContentResolver().openInputStream(uri);
+                      if (is == null) {
+                          call.reject("stream");
+                          return;
+                      }
+                      ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                      byte[] buf = new byte[8192];
+                      int n;
+                      long total = 0;
+                      while ((n = is.read(buf)) > 0) {
+                          total += n;
+                          if (total > 30L * 1024L * 1024L) {
+                              is.close();
+                              call.reject("too large");
+                              return;
+                          }
+                          bos.write(buf, 0, n);
+                      }
+                      is.close();
+                      r.put("data", new String(bos.toByteArray(), StandardCharsets.UTF_8));
+                      call.resolve(r);
+                  } catch (Exception e) {
+                      call.reject(String.valueOf(e.getMessage()));
+                  }
+              }
+
+              /* share a PNG image (base64) through the system share sheet, image only, no text */
+              @PluginMethod
+              public void shareImage(PluginCall call) {
+                  try {
+                      String b64 = call.getString("data", "");
+                      String name = call.getString("name", "meeqat-report.png");
+                      if (b64 == null || b64.isEmpty()) {
+                          call.reject("empty");
+                          return;
+                      }
+                      int comma = b64.indexOf(',');
+                      if (b64.startsWith("data:") && comma >= 0) b64 = b64.substring(comma + 1);
+                      byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+                      File dir = new File(getContext().getCacheDir(), "shared");
+                      if (!dir.exists()) dir.mkdirs();
+                      String safe = (name == null ? "meeqat-report.png" : name).replaceAll("[^A-Za-z0-9._-]", "_");
+                      if (!safe.endsWith(".png")) safe = safe + ".png";
+                      File f = new File(dir, safe);
+                      FileOutputStream fo = new FileOutputStream(f);
+                      fo.write(bytes);
+                      fo.flush();
+                      fo.close();
+                      Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".meeqatshare", f);
+                      Intent send = new Intent(Intent.ACTION_SEND);
+                      send.setType("image/png");
+                      send.putExtra(Intent.EXTRA_STREAM, uri);
+                      send.setClipData(ClipData.newRawUri("", uri));
+                      send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                      Intent chooser = Intent.createChooser(send, "");
+                      chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                      getActivity().startActivity(chooser);
+                      call.resolve();
+                  } catch (Exception e) {
+                      call.reject(String.valueOf(e.getMessage()));
+                  }
+              }
+
+              /* share plain text (app description + download link) through the system share sheet */
+              @PluginMethod
+              public void shareText(PluginCall call) {
+                  try {
+                      String text = call.getString("text", "");
+                      String title = call.getString("title", "");
+                      if (text == null || text.isEmpty()) {
+                          call.reject("empty");
+                          return;
+                      }
+                      Intent send = new Intent(Intent.ACTION_SEND);
+                      send.setType("text/plain");
+                      send.putExtra(Intent.EXTRA_TEXT, text);
+                      if (title != null && !title.isEmpty()) send.putExtra(Intent.EXTRA_SUBJECT, title);
+                      Intent chooser = Intent.createChooser(send, title == null ? "" : title);
+                      getActivity().startActivity(chooser);
+                      call.resolve();
+                  } catch (Exception e) {
+                      call.reject(String.valueOf(e.getMessage()));
+                  }
+              }
+
+              @PluginMethod
+              public void showNotification(PluginCall call) {
+                  String t = call.getString("title", "");
+                  String b = call.getString("body", "");
+                  int id = 6000 + Math.abs((t + "|" + b).hashCode() % 90000);
+                  AdhanNotif.post(getContext(), id, t, b);
+                  call.resolve();
+              }
+
+              @PluginMethod
+              public void state(PluginCall call) {
+                  JSObject r = new JSObject();
+                  r.put("playing", AdhanService.playing && "adhan".equals(AdhanService.curKind));
+                  r.put("key", AdhanService.curKey);
+                  call.resolve(r);
+              }
+
+              @PluginMethod
+              public void stop(PluginCall call) {
+                  AdhanService.stopNow(getContext());
+                  call.resolve();
+              }
+
+              @PluginMethod
+              public void status(PluginCall call) {
+                  Context c = getContext();
+                  JSObject r = new JSObject();
+                  r.put("notif", NotificationManagerCompat.from(c).areNotificationsEnabled());
+                  r.put("exact", AdhanScheduler.canExact(c));
+                  r.put("overlay", Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(c));
+                  boolean fs = true;
+                  if (Build.VERSION.SDK_INT >= 34) {
+                      NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+                      fs = nm.canUseFullScreenIntent();
+                  }
+                  r.put("fullScreen", fs);
+                  boolean bat = true;
+                  if (Build.VERSION.SDK_INT >= 23) {
+                      PowerManager pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
+                      bat = pm.isIgnoringBatteryOptimizations(c.getPackageName());
+                  }
+                  r.put("battery", bat);
+                  call.resolve(r);
+              }
+
+              @PluginMethod
+              public void openSettings(PluginCall call) {
+                  String type = call.getString("type", "");
+                  String pkg = getContext().getPackageName();
+                  try {
+                      Intent in = null;
+                      if ("overlay".equals(type)) {
+                          in = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + pkg));
+                      } else if ("exact".equals(type)) {
+                          if (Build.VERSION.SDK_INT >= 31) {
+                              in = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + pkg));
+                          }
+                      } else if ("fullscreen".equals(type)) {
+                          if (Build.VERSION.SDK_INT >= 34) {
+                              in = new Intent("android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT", Uri.parse("package:" + pkg));
+                          }
+                      } else if ("battery".equals(type)) {
+                          in = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + pkg));
+                      } else if ("notif".equals(type)) {
+                          SharedPreferences sp = getContext().getSharedPreferences(AdhanScheduler.PREF, Context.MODE_PRIVATE);
+                          boolean asked = sp.getBoolean("np_asked", false);
+                          if (Build.VERSION.SDK_INT >= 33 && !asked) {
+                              sp.edit().putBoolean("np_asked", true).apply();
+                              ActivityCompat.requestPermissions(getActivity(), new String[]{Manifest.permission.POST_NOTIFICATIONS}, 4711);
+                          } else {
+                              in = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                              in.putExtra(Settings.EXTRA_APP_PACKAGE, pkg);
+                          }
+                      }
+                      if (in != null) getActivity().startActivity(in);
+                      call.resolve();
+                  } catch (Exception e) {
+                      try {
+                          Intent d = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg));
+                          getActivity().startActivity(d);
+                      } catch (Exception e2) { }
+                      call.resolve();
+                  }
+              }
+          }
+          JAVA_5
+          cat > $D/AdhanNotif.java <<'JAVA_6'
+          package com.murhaf.meeqat;
+
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.os.Build;
+          import androidx.core.app.NotificationCompat;
+
+          final class AdhanNotif {
+              static final String CH = "meeqat_notes";
+
+              private AdhanNotif() {}
+
+              static void channel(Context c) {
+                  if (Build.VERSION.SDK_INT >= 26) {
+                      NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+                      if (nm.getNotificationChannel(CH) == null) {
+                          NotificationChannel ch = new NotificationChannel(CH, "تنبيهات الصلاة", NotificationManager.IMPORTANCE_HIGH);
+                          ch.setSound(null, null);
+                          ch.enableVibration(true);
+                          ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                          nm.createNotificationChannel(ch);
+                      }
+                  }
+              }
+
+              static int idFor(String kind, String key, String day, String sub) {
+                  String s = kind + "|" + key + "|" + day + "|" + sub;
+                  return 6000 + Math.abs(s.hashCode() % 90000);
+              }
+
+              static void post(Context c, int id, String title, String body) {
+                  try {
+                      channel(c);
+                      Intent open = new Intent(c, MainActivity.class);
+                      open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                      int imm = Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0;
+                      PendingIntent pi = PendingIntent.getActivity(c, id, open, PendingIntent.FLAG_UPDATE_CURRENT | imm);
+                      String b = body == null ? "" : body;
+                      Notification n = new NotificationCompat.Builder(c, CH)
+                              .setSmallIcon(R.drawable.ic_stat_meeqat)
+                          .setColor(0xFF0B5D49)
+                              .setContentTitle(title)
+                              .setContentText(b)
+                              .setStyle(new NotificationCompat.BigTextStyle().bigText(b))
+                              .setAutoCancel(true)
+                              .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                              .setPriority(NotificationCompat.PRIORITY_HIGH)
+                              .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                              .setContentIntent(pi)
+                              .build();
+                      NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+                      nm.notify(id, n);
+                  } catch (Exception e) { }
+              }
+          }
+          JAVA_6
+          cat > $D/PrayerWidget.java <<'JAVA_7'
+          package com.murhaf.meeqat;
+
+          import android.app.AlarmManager;
+          import android.app.PendingIntent;
+          import android.appwidget.AppWidgetManager;
+          import android.appwidget.AppWidgetProvider;
+          import android.content.ComponentName;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.graphics.Bitmap;
+          import android.graphics.Color;
+          import android.os.Build;
+          import android.os.SystemClock;
+          import android.view.View;
+          import android.widget.RemoteViews;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+
+          public class PrayerWidget extends AppWidgetProvider {
+              @Override
+              public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int id, android.os.Bundle opts) {
+                  refresh(context, manager, new int[]{id});
+              }
+
+              static final String TICK = "com.murhaf.meeqat.WIDGET_TICK";
+              static final String PREF = "meeqat_widget";
+
+              @Override
+              public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
+                  refresh(context, manager, ids);
+              }
+
+              @Override
+              public void onReceive(Context context, Intent intent) {
+                  super.onReceive(context, intent);
+                  if (intent != null && TICK.equals(intent.getAction())) {
+                      refreshAll(context);
+                      TodayWidget.refreshAll(context);
+                  }
+              }
+
+              static void saveData(Context c, String json) {
+                  android.content.SharedPreferences sp = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+                  android.content.SharedPreferences.Editor ed = sp.edit().putString("data", json);
+                  try {
+                      // a value changed from the widget wins until the app has picked it up
+                      if (!sp.getBoolean("tr_dirty", false)) {
+                          JSONObject o = new JSONObject(json);
+                          if (o.has("tr")) ed.putInt("tr", o.optInt("tr", 0));
+                      }
+                  } catch (Exception e) { }
+                  ed.apply();
+              }
+
+              static void setTrFromWidget(Context c, int v) {
+                  if (v < 0) v = 0;
+                  if (v > 100) v = 100;
+                  c.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putInt("tr", v).putBoolean("tr_dirty", true).apply();
+              }
+
+              static void refreshAll(Context c) {
+                  try {
+                      AppWidgetManager m = AppWidgetManager.getInstance(c);
+                      int[] ids = m.getAppWidgetIds(new ComponentName(c, PrayerWidget.class));
+                      if (ids != null && ids.length > 0) refresh(c, m, ids);
+                  } catch (Exception e) { }
+              }
+
+              static void refresh(Context c, AppWidgetManager m, int[] ids) {
+                  RemoteViews rv = new RemoteViews(c.getPackageName(), R.layout.widget_prayer);
+                  long now = System.currentTimeMillis();
+                  long nextT = 0;
+                  int[] nIds = {R.id.w_n0, R.id.w_n1, R.id.w_n2, R.id.w_n3, R.id.w_n4};
+                  int[] tIds = {R.id.w_t0, R.id.w_t1, R.id.w_t2, R.id.w_t3, R.id.w_t4};
+                  try {
+                      JSONObject root = new JSONObject(c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString("data", "{}"));
+                      JSONArray items = root.optJSONArray("items");
+                      int idx = -1;
+                      long[] cur = current(root, now);
+                      if (cur != null) {
+                          String nxl = root.optString("next", "الصلاة القادمة");
+                          String pre = "الصلاة القادمة".equals(nxl) ? "صلاة " : "Prayer ";
+                          rv.setViewVisibility(R.id.w_cur_row, View.VISIBLE);
+                          rv.setTextViewText(R.id.w_cur_name, pre + items.getJSONObject((int) cur[2]).optString("n"));
+                          rv.setChronometer(R.id.w_cur_cd, SystemClock.elapsedRealtime() - (now - cur[0]), "+%s", true);
+                          if (Build.VERSION.SDK_INT >= 24) {
+                              rv.setChronometerCountDown(R.id.w_cur_cd, false);
+                          }
+                          rv.setTextColor(R.id.w_cur_cd, now - cur[0] >= 3600000L ? Color.parseColor("#F97316") : Color.parseColor("#F6E3B4"));
+                      } else {
+                          rv.setViewVisibility(R.id.w_cur_row, View.GONE);
+                      }
+                      if (items != null) {
+                          for (int i = 0; i < items.length(); i++) {
+                              if (items.getJSONObject(i).getLong("t") > now) {
+                                  idx = i;
+                                  break;
+                              }
+                          }
+                      }
+                      if (idx >= 0) {
+                          JSONObject nx = items.getJSONObject(idx);
+                          nextT = nx.getLong("t");
+                          rv.setTextViewText(R.id.w_label, root.optString("next", "الصلاة القادمة"));
+                          rv.setTextViewText(R.id.w_name, nx.optString("n"));
+                          rv.setTextViewText(R.id.w_time, nx.optString("tm"));
+                          rv.setChronometer(R.id.w_cd, SystemClock.elapsedRealtime() + (nextT - now), null, true);
+                          if (Build.VERSION.SDK_INT >= 24) {
+                              rv.setChronometerCountDown(R.id.w_cd, true);
+                          }
+                          String day = nx.optString("d");
+                          int col = 0;
+                          for (int i = 0; i < items.length() && col < 5; i++) {
+                              JSONObject it = items.getJSONObject(i);
+                              if (!day.equals(it.optString("d"))) continue;
+                              int color = it.getLong("t") == nextT ? Color.parseColor("#E3C07A") : Color.parseColor("#B3FFFFFF");
+                              rv.setTextViewText(nIds[col], it.optString("n"));
+                              rv.setTextViewText(tIds[col], it.optString("tm"));
+                              rv.setTextColor(nIds[col], color);
+                              rv.setTextColor(tIds[col], color);
+                              col++;
+                          }
+                      } else {
+                          rv.setTextViewText(R.id.w_label, root.optString("next", "الصلاة القادمة"));
+                          rv.setTextViewText(R.id.w_name, "افتح ميقات");
+                          rv.setTextViewText(R.id.w_time, "");
+                          rv.setChronometer(R.id.w_cd, SystemClock.elapsedRealtime(), null, false);
+                      }
+                  } catch (Exception e) { }
+
+                  Intent open = new Intent(c, MainActivity.class);
+                  open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                  int imm = Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0;
+                  PendingIntent pi = PendingIntent.getActivity(c, 77, open, PendingIntent.FLAG_UPDATE_CURRENT | imm);
+                  rv.setOnClickPendingIntent(R.id.w_root, pi);
+              rv.setOnClickPendingIntent(R.id.w_tr, TrActivity.pending(c, 91));
+                  for (int wid : ids) {
+                      try {
+                          Bitmap bg = WidgetBg.make(c, m, wid, now, 250, 110);
+                          if (bg != null) rv.setImageViewBitmap(R.id.w_bg, bg);
+                      } catch (Throwable e) { }
+                      m.updateAppWidget(wid, rv);
+                  }
+                  scheduleNext(c, nextT);
+              }
+
+              static long[] current(JSONObject root, long now) {
+                  try {
+                      JSONArray items = root.optJSONArray("items");
+                      if (items == null) return null;
+                      int i = -1;
+                      for (int k = 0; k < items.length(); k++) {
+                          if (items.getJSONObject(k).getLong("t") <= now) i = k; else break;
+                      }
+                      if (i < 0) return null;
+                      JSONObject it = items.getJSONObject(i);
+                      long start = it.getLong("t");
+                      long end = 0;
+                      String key = it.optString("k");
+                      if ("fajr".equals(key)) {
+                          JSONArray days = root.optJSONArray("days");
+                          if (days != null) {
+                              for (int d = 0; d < days.length(); d++) {
+                                  JSONObject dj = days.getJSONObject(d);
+                                  if (it.optString("d").equals(dj.optString("d"))) end = dj.getLong("t");
+                              }
+                          }
+                      } else if ("isha".equals(key)) {
+                          java.util.Calendar cal = java.util.Calendar.getInstance();
+                          cal.setTimeInMillis(start);
+                          cal.add(java.util.Calendar.DAY_OF_YEAR, 1);
+                          cal.set(java.util.Calendar.HOUR_OF_DAY, 0);
+                          cal.set(java.util.Calendar.MINUTE, 0);
+                          cal.set(java.util.Calendar.SECOND, 0);
+                          cal.set(java.util.Calendar.MILLISECOND, 0);
+                          end = cal.getTimeInMillis();
+                      } else if (i + 1 < items.length()) {
+                          end = items.getJSONObject(i + 1).getLong("t");
+                      }
+                      if (end <= start || now >= end) return null;
+                      return new long[]{start, end, i};
+                  } catch (Exception e) {
+                      return null;
+                  }
+              }
+              static void scheduleNext(Context c, long t) {
+                  try {
+                      AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+                      Intent in = new Intent(c, PrayerWidget.class);
+                      in.setAction(TICK);
+                      int imm = Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0;
+                      PendingIntent pi = PendingIntent.getBroadcast(c, 78, in, PendingIntent.FLAG_UPDATE_CURRENT | imm);
+                      if (t <= 0) {
+                          t = System.currentTimeMillis() + 24L * 3600L * 1000L;
+                      }
+                      try {
+                          JSONObject rt = new JSONObject(c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString("data", "{}"));
+                          long nw = System.currentTimeMillis();
+                          long[] cu = current(rt, nw);
+                          if (cu != null) {
+                              if (cu[1] > nw && cu[1] < t) t = cu[1];
+                              long hr = cu[0] + 3600000L;
+                              if (hr > nw && hr < t) t = hr;
+                          }
+                      } catch (Exception e) { }
+                      long at = t + 1500L;
+                      java.util.Calendar mid = java.util.Calendar.getInstance();
+                      mid.add(java.util.Calendar.DAY_OF_YEAR, 1);
+                      mid.set(java.util.Calendar.HOUR_OF_DAY, 0);
+                      mid.set(java.util.Calendar.MINUTE, 0);
+                      mid.set(java.util.Calendar.SECOND, 5);
+                      mid.set(java.util.Calendar.MILLISECOND, 0);
+                      if (mid.getTimeInMillis() < at) at = mid.getTimeInMillis();
+                      if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) {
+                          am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+                      } else {
+                          am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+                      }
+                  } catch (Exception e) { }
+              }
+          }
+          JAVA_7
+          cat > $D/TodayWidget.java <<'JAVA_8'
+          package com.murhaf.meeqat;
+
+          import android.app.PendingIntent;
+          import android.appwidget.AppWidgetManager;
+          import android.appwidget.AppWidgetProvider;
+          import android.content.ComponentName;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.graphics.Bitmap;
+          import android.graphics.Color;
+          import android.os.Build;
+          import android.widget.RemoteViews;
+          import java.text.SimpleDateFormat;
+          import java.util.Date;
+          import java.util.Locale;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+
+          public class TodayWidget extends AppWidgetProvider {
+              @Override
+              public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int id, android.os.Bundle opts) {
+                  refresh(context, manager, new int[]{id});
+              }
+
+
+              @Override
+              public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
+                  refresh(context, manager, ids);
+              }
+
+              static void refreshAll(Context c) {
+                  try {
+                      AppWidgetManager m = AppWidgetManager.getInstance(c);
+                      int[] ids = m.getAppWidgetIds(new ComponentName(c, TodayWidget.class));
+                      if (ids != null && ids.length > 0) refresh(c, m, ids);
+                  } catch (Exception e) { }
+              }
+
+              static void refresh(Context c, AppWidgetManager m, int[] ids) {
+                  RemoteViews rv = new RemoteViews(c.getPackageName(), R.layout.widget_today);
+                  int[] rIds = {R.id.d_r0, R.id.d_r1, R.id.d_r2, R.id.d_r3, R.id.d_r4, R.id.d_r5};
+                  int[] nIds = {R.id.d_n0, R.id.d_n1, R.id.d_n2, R.id.d_n3, R.id.d_n4, R.id.d_n5};
+                  int[] tIds = {R.id.d_t0, R.id.d_t1, R.id.d_t2, R.id.d_t3, R.id.d_t4, R.id.d_t5};
+                  long now = System.currentTimeMillis();
+                  long nextT = 0;
+                  try {
+                      JSONObject root = new JSONObject(c.getSharedPreferences(PrayerWidget.PREF, Context.MODE_PRIVATE).getString("data", "{}"));
+                      JSONArray items = root.optJSONArray("items");
+                      JSONArray days = root.optJSONArray("days");
+                      String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date(now));
+                      rv.setTextViewText(R.id.d_title, root.optString("today", "مواقيت اليوم"));
+
+                      // the next prayer overall (may belong to tomorrow)
+                      if (items != null) {
+                          for (int i = 0; i < items.length(); i++) {
+                              long t = items.getJSONObject(i).getLong("t");
+                              if (t > now) {
+                                  nextT = t;
+                                  break;
+                              }
+                          }
+                      }
+                      String[] names = new String[6];
+                      String[] times = new String[6];
+                      long[] ts = new long[6];
+                      boolean[] isPrayer = new boolean[6];
+                      int[] slot = {0, 2, 3, 4, 5};
+                      int k = 0;
+                      if (items != null) {
+                          for (int i = 0; i < items.length() && k < 5; i++) {
+                              JSONObject it = items.getJSONObject(i);
+                              if (!today.equals(it.optString("d"))) continue;
+                              int s = slot[k];
+                              names[s] = it.optString("n");
+                              times[s] = it.optString("tm");
+                              ts[s] = it.getLong("t");
+                              isPrayer[s] = true;
+                              k++;
+                          }
+                      }
+                      if (days != null) {
+                          for (int i = 0; i < days.length(); i++) {
+                              JSONObject dy = days.getJSONObject(i);
+                              if (today.equals(dy.optString("d"))) {
+                                  names[1] = root.optString("sun", "الشروق");
+                                  times[1] = dy.optString("sr");
+                                  ts[1] = dy.optLong("t", 0L);
+                                  rv.setTextViewText(R.id.d_date, dy.optString("lbl"));
+                              }
+                          }
+                      }
+                      for (int r = 0; r < 6; r++) {
+                          rv.setTextViewText(nIds[r], names[r] == null ? "" : names[r]);
+                          rv.setTextViewText(tIds[r], times[r] == null ? "" : times[r]);
+                          int color = Color.WHITE;
+                          int bg = 0;
+                          if (names[r] != null && ts[r] > 0 && ts[r] <= now) {
+                              color = Color.parseColor("#80FFFFFF");
+                          }
+                          if (isPrayer[r] && ts[r] == nextT) {
+                              color = Color.parseColor("#E3C07A");
+                              bg = R.drawable.widget_row_hl;
+                          }
+                          rv.setTextColor(nIds[r], color);
+                          rv.setTextColor(tIds[r], color);
+                          rv.setInt(rIds[r], "setBackgroundResource", bg);
+                      }
+                  } catch (Exception e) { }
+
+                  Intent open = new Intent(c, MainActivity.class);
+                  open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                  int imm = Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0;
+                  PendingIntent pi = PendingIntent.getActivity(c, 79, open, PendingIntent.FLAG_UPDATE_CURRENT | imm);
+                  rv.setOnClickPendingIntent(R.id.d_root, pi);
+              rv.setOnClickPendingIntent(R.id.d_tr, TrActivity.pending(c, 92));
+                  for (int wid : ids) {
+                      try {
+                          Bitmap bg = WidgetBg.make(c, m, wid, now, 180, 200);
+                          if (bg != null) rv.setImageViewBitmap(R.id.d_bg, bg);
+                      } catch (Throwable e) { }
+                      m.updateAppWidget(wid, rv);
+                  }
+                  PrayerWidget.scheduleNext(c, nextT);
+              }
+          }
+          JAVA_8
+          cat > $D/MeeqatFileProvider.java <<'JAVA_9'
+          package com.murhaf.meeqat;
+
+          import androidx.core.content.FileProvider;
+
+          public class MeeqatFileProvider extends FileProvider {
+          }
+          JAVA_9
+          cat > $D/WidgetBg.java <<'JAVA_10'
+          package com.murhaf.meeqat;
+
+          import android.appwidget.AppWidgetManager;
+          import android.content.Context;
+          import android.graphics.Bitmap;
+          import android.graphics.BitmapFactory;
+          import android.graphics.BitmapShader;
+          import android.graphics.Canvas;
+          import android.graphics.Color;
+          import android.graphics.LinearGradient;
+          import android.graphics.Paint;
+          import android.graphics.Rect;
+          import android.graphics.RectF;
+          import android.graphics.Shader;
+          import android.os.Bundle;
+          import java.io.File;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+
+          /** Draws the widget background: the same scene as the app's top card, with adjustable transparency. */
+          final class WidgetBg {
+              private WidgetBg() {}
+
+              static File sceneFile(Context c, String key) {
+                  return new File(new File(c.getFilesDir(), "wscenes"), key + ".png");
+              }
+
+              private static String prevKey(String k) {
+                  if ("fajr".equals(k)) return "isha";
+                  if ("dhuhr".equals(k)) return "fajr";
+                  if ("asr".equals(k)) return "dhuhr";
+                  if ("maghrib".equals(k)) return "asr";
+                  return "maghrib";
+              }
+
+              /** Same rule as the app: scene of the current prayer period (sunrise scene from sunrise until dhuhr). */
+              static String sceneKey(JSONObject root, long now) {
+                  try {
+                      JSONArray items = root.optJSONArray("items");
+                      if (items == null) return "isha";
+                      JSONObject nx = null;
+                      for (int i = 0; i < items.length(); i++) {
+                          JSONObject it = items.getJSONObject(i);
+                          if (it.getLong("t") > now) {
+                              nx = it;
+                              break;
+                          }
+                      }
+                      if (nx == null) return "isha";
+                      String k = nx.optString("k");
+                      if ("dhuhr".equals(k)) {
+                          JSONArray days = root.optJSONArray("days");
+                          if (days != null) {
+                              for (int d = 0; d < days.length(); d++) {
+                                  JSONObject dj = days.getJSONObject(d);
+                                  if (nx.optString("d").equals(dj.optString("d"))) {
+                                      long sr = dj.optLong("t", 0L);
+                                      if (sr > 0 && now >= sr) return "sunrise";
+                                  }
+                              }
+                          }
+                      }
+                      return prevKey(k);
+                  } catch (Exception e) {
+                      return "isha";
+                  }
+              }
+
+              static Bitmap make(Context c, AppWidgetManager m, int id, long now, int defWdp, int defHdp) {
+                  try {
+                      JSONObject root;
+                      try {
+                          root = new JSONObject(c.getSharedPreferences(PrayerWidget.PREF, Context.MODE_PRIVATE).getString("data", "{}"));
+                      } catch (Exception e) {
+                          root = new JSONObject();
+                      }
+                      int tr = c.getSharedPreferences(PrayerWidget.PREF, Context.MODE_PRIVATE).getInt("tr", root.optInt("tr", 0));
+                      if (tr < 0) tr = 0;
+                      if (tr > 100) tr = 100;
+                      float op = 1f - tr / 100f;
+
+                      float dens = c.getResources().getDisplayMetrics().density;
+                      float wdp = defWdp;
+                      float hdp = defHdp;
+                      try {
+                          Bundle o = m.getAppWidgetOptions(id);
+                          if (o != null) {
+                              int w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
+                              int h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
+                              if (w > 40) wdp = w;
+                              if (h > 40) hdp = h;
+                          }
+                      } catch (Exception e) { }
+                      float wpx = wdp * dens;
+                      float hpx = hdp * dens;
+                      float s = Math.min(1f, 720f / Math.max(wpx, hpx));
+                      int W = Math.max(8, Math.round(wpx * s));
+                      int H = Math.max(8, Math.round(hpx * s));
+                      float rad = 24f * dens * s;
+                      float sw = Math.max(1f, dens * s);
+
+                      Bitmap content = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+                      Canvas cv = new Canvas(content);
+                      Bitmap sc = null;
+                      try {
+                          File f = sceneFile(c, sceneKey(root, now));
+                          if (f.exists()) sc = BitmapFactory.decodeFile(f.getAbsolutePath());
+                      } catch (Throwable e) { }
+                      if (sc != null) {
+                          Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
+                          int sw0 = sc.getWidth();
+                          int sh0 = sc.getHeight();
+                          float k = (float) W / sw0;
+                          float scaledH = sh0 * k;
+                          if (scaledH >= H) {
+                              // wide widget: fit the width and crop the sky / ground evenly (like the top card)
+                              int srcH = Math.min(sh0, Math.round(H / k));
+                              int top = (sh0 - srcH) / 2;
+                              cv.drawBitmap(sc, new Rect(0, top, sw0, top + srcH), new Rect(0, 0, W, H), p);
+                          } else {
+                              // tall widget: keep the whole scene at the bottom, extend the sky upwards
+                              int dstTop = Math.round(H - scaledH);
+                              int row = Math.max(1, Math.round(sh0 * 0.004f));
+                              cv.drawBitmap(sc, new Rect(0, row, sw0, row + 1), new Rect(0, 0, W, dstTop + 1), p);
+                              cv.drawBitmap(sc, null, new Rect(0, dstTop, W, H), p);
+                          }
+                          sc.recycle();
+                      } else {
+                          Paint gp = new Paint();
+                          gp.setShader(new LinearGradient(0, 0, W, H, 0xFF0B5D49, 0xFF03241C, Shader.TileMode.CLAMP));
+                          cv.drawRect(0, 0, W, H, gp);
+                      }
+
+                      Bitmap out = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+                      Canvas oc = new Canvas(out);
+                      Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+                      fill.setShader(new BitmapShader(content, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
+                      fill.setAlpha(Math.round(255f * op));
+                      oc.drawRoundRect(new RectF(0, 0, W, H), rad, rad, fill);
+                      Paint st = new Paint(Paint.ANTI_ALIAS_FLAG);
+                      st.setStyle(Paint.Style.STROKE);
+                      st.setStrokeWidth(sw);
+                      st.setColor(Color.argb(Math.round(0x47 * op), 0xE3, 0xC0, 0x7A));
+                      oc.drawRoundRect(new RectF(sw / 2f, sw / 2f, W - sw / 2f, H - sw / 2f), rad, rad, st);
+                      content.recycle();
+                      return out;
+                  } catch (Throwable e) {
+                      return null;
+                  }
+              }
+          }
+          JAVA_10
+          cat > $D/TrActivity.java <<'JAVA_11'
+          package com.murhaf.meeqat;
+
+          import android.app.Activity;
+          import android.app.PendingIntent;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.content.res.ColorStateList;
+          import android.graphics.Color;
+          import android.graphics.Typeface;
+          import android.graphics.drawable.ColorDrawable;
+          import android.graphics.drawable.GradientDrawable;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.view.Gravity;
+          import android.view.View;
+          import android.view.ViewGroup;
+          import android.widget.LinearLayout;
+          import android.widget.SeekBar;
+          import android.widget.TextView;
+          import org.json.JSONObject;
+
+          /** Small dialog opened from the widget's transparency icon: changes the widget background transparency live. */
+          public class TrActivity extends Activity {
+              private long lastRefresh = 0;
+              private TextView val;
+
+              static PendingIntent pending(Context c, int code) {
+                  Intent in = new Intent(c, TrActivity.class);
+                  in.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                  int imm = Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0;
+                  return PendingIntent.getActivity(c, code, in, PendingIntent.FLAG_UPDATE_CURRENT | imm);
+              }
+
+              @Override
+              protected void onCreate(Bundle b) {
+                  super.onCreate(b);
+                  boolean ar = true;
+                  int cur = 0;
+                  try {
+                      SharedPreferences sp = getSharedPreferences(PrayerWidget.PREF, Context.MODE_PRIVATE);
+                      JSONObject root = new JSONObject(sp.getString("data", "{}"));
+                      ar = "الصلاة القادمة".equals(root.optString("next", "الصلاة القادمة"));
+                      cur = sp.getInt("tr", root.optInt("tr", 0));
+                  } catch (Exception e) { }
+                  if (cur < 0) cur = 0;
+                  if (cur > 100) cur = 100;
+                  cur = Math.round(cur / 5f) * 5;
+
+                  float d = getResources().getDisplayMetrics().density;
+                  int pad = (int) (20 * d);
+
+                  LinearLayout box = new LinearLayout(this);
+                  box.setOrientation(LinearLayout.VERTICAL);
+                  box.setLayoutDirection(ar ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+                  box.setPadding(pad, pad, pad, pad);
+                  GradientDrawable bg = new GradientDrawable();
+                  bg.setColor(0xFF04382C);
+                  bg.setCornerRadius(22 * d);
+                  bg.setStroke((int) Math.max(1, d), 0x66E3C07A);
+                  box.setBackground(bg);
+
+                  TextView title = new TextView(this);
+                  title.setText(ar ? "شفافية الودجت" : "Widget transparency");
+                  title.setTextColor(0xFFE3C07A);
+                  title.setTextSize(17);
+                  title.setTypeface(Typeface.DEFAULT_BOLD);
+                  title.setGravity(Gravity.CENTER_HORIZONTAL);
+                  box.addView(title, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+                  val = new TextView(this);
+                  val.setText(cur + "%");
+                  val.setTextColor(Color.WHITE);
+                  val.setTextSize(24);
+                  val.setTypeface(Typeface.DEFAULT_BOLD);
+                  val.setGravity(Gravity.CENTER_HORIZONTAL);
+                  val.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+                  val.setTextDirection(View.TEXT_DIRECTION_LTR);
+                  LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                  vp.topMargin = (int) (8 * d);
+                  box.addView(val, vp);
+
+                  SeekBar sb = new SeekBar(this);
+                  sb.setMax(20);
+                  sb.setProgress(cur / 5);
+                  sb.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+                  ColorStateList gold = ColorStateList.valueOf(0xFFE3C07A);
+                  sb.setProgressTintList(gold);
+                  sb.setThumbTintList(gold);
+                  LinearLayout.LayoutParams sp2 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                  sp2.topMargin = (int) (10 * d);
+                  box.addView(sb, sp2);
+
+                  TextView hint = new TextView(this);
+                  hint.setText(ar ? "0% = خلفية واضحة بالكامل · 100% = شفاف تماماً" : "0% = fully opaque · 100% = fully transparent");
+                  hint.setTextColor(0xB3FFFFFF);
+                  hint.setTextSize(12);
+                  hint.setGravity(Gravity.CENTER_HORIZONTAL);
+                  LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                  hp.topMargin = (int) (8 * d);
+                  box.addView(hint, hp);
+
+                  TextView done = new TextView(this);
+                  done.setText(ar ? "تم" : "Done");
+                  done.setTextColor(0xFF04382C);
+                  done.setTextSize(16);
+                  done.setTypeface(Typeface.DEFAULT_BOLD);
+                  done.setGravity(Gravity.CENTER);
+                  GradientDrawable db = new GradientDrawable();
+                  db.setColor(0xFFE3C07A);
+                  db.setCornerRadius(14 * d);
+                  done.setBackground(db);
+                  done.setPadding(0, (int) (10 * d), 0, (int) (10 * d));
+                  done.setOnClickListener(new View.OnClickListener() {
+                      @Override
+                      public void onClick(View v) {
+                          finish();
+                      }
+                  });
+                  LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                  dp.topMargin = (int) (14 * d);
+                  box.addView(done, dp);
+
+                  sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                      @Override
+                      public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
+                          val.setText((p * 5) + "%");
+                          if (fromUser) apply(p * 5, false);
+                      }
+
+                      @Override
+                      public void onStartTrackingTouch(SeekBar s) { }
+
+                      @Override
+                      public void onStopTrackingTouch(SeekBar s) {
+                          apply(s.getProgress() * 5, true);
+                      }
+                  });
+
+                  getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+                  setContentView(box);
+                  int w = (int) Math.min(getResources().getDisplayMetrics().widthPixels * 0.9f, 340 * d);
+                  getWindow().setLayout(w, ViewGroup.LayoutParams.WRAP_CONTENT);
+                  setFinishOnTouchOutside(true);
+              }
+
+              private void apply(int v, boolean force) {
+                  try {
+                      PrayerWidget.setTrFromWidget(this, v);
+                      long now = System.currentTimeMillis();
+                      if (force || now - lastRefresh > 150) {
+                          lastRefresh = now;
+                          PrayerWidget.refreshAll(this);
+                          TodayWidget.refreshAll(this);
+                      }
+                  } catch (Exception e) { }
+              }
+
+              @Override
+              protected void onStop() {
+                  try {
+                      PrayerWidget.refreshAll(this);
+                      TodayWidget.refreshAll(this);
+                  } catch (Exception e) { }
+                  super.onStop();
+              }
+          }
+          JAVA_11
+      - name: Android manifest (permissions, receivers, service)
+        run: |
+          python3 - <<'PY'
+          p='android/app/src/main/AndroidManifest.xml'
+          s=open(p,encoding='utf-8').read()
+          perms=['ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','POST_NOTIFICATIONS','USE_FULL_SCREEN_INTENT','USE_EXACT_ALARM','WAKE_LOCK','FOREGROUND_SERVICE','FOREGROUND_SERVICE_MEDIA_PLAYBACK','RECEIVE_BOOT_COMPLETED','SYSTEM_ALERT_WINDOW','REQUEST_IGNORE_BATTERY_OPTIMIZATIONS','VIBRATE']
+          add=''.join('    <uses-permission android:name="android.permission.%s" />\n'%x for x in perms)
+          add+='    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />\n'
+          add+='    <uses-feature android:name="android.hardware.location.gps" android:required="false" />\n'
+          comp="""        <receiver android:name=".AdhanReceiver" android:exported="false" />
+                  <receiver android:name=".BootReceiver" android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.BOOT_COMPLETED" />
+                          <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                          <action android:name="android.intent.action.TIME_SET" />
+                          <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                      </intent-filter>
+                  </receiver>
+                  <receiver android:name=".PrayerWidget" android:exported="true" android:label="ميقات · الصلاة القادمة">
+                      <intent-filter>
+                          <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                      </intent-filter>
+                      <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget_info" />
+                  </receiver>
+                  <receiver android:name=".TodayWidget" android:exported="true" android:label="ميقات · مواقيت اليوم">
+                      <intent-filter>
+                          <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                      </intent-filter>
+                      <meta-data android:name="android.appwidget.provider" android:resource="@xml/today_widget_info" />
+                  </receiver>
+                  <activity android:name=".TrActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="" android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar" />
+                  <service android:name=".AdhanService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
+                  <provider android:name=".MeeqatFileProvider" android:authorities="${applicationId}.meeqatshare" android:exported="false" android:grantUriPermissions="true">
+                      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/meeqat_share_paths" />
+                  </provider>
+          """
+          assert '<application' in s and '</application>' in s
+          s=s.replace('<application',add+'    <application',1)
+          s=s.replace('</application>',comp+'    </application>',1)
+          open(p,'w',encoding='utf-8').write(s)
+          print(s)
+          PY
+      - name: Adhan sounds into the app (res/raw)
+        run: |
+          python3 - <<'PY'
+          import re,base64,os
+          s=open('www/index.html',encoding='utf-8').read()
+          i=s.index('const ADH=');j=s.index('};',i)
+          os.makedirs('android/app/src/main/res/raw',exist_ok=True)
+          n=0
+          for m in re.finditer(r'"((?:a|p)_[a-z0-9_]+)":"data:audio/([a-z0-9.+-]+);base64,([A-Za-z0-9+/=]+)"',s[i:j]):
+              ext={'mpeg':'mp3','mp3':'mp3','ogg':'ogg','wav':'wav','x-wav':'wav','mp4':'m4a','aac':'aac'}.get(m.group(2),'mp3')
+              open('android/app/src/main/res/raw/%s.%s'%(m.group(1),ext),'wb').write(base64.b64decode(m.group(3)));n+=1
+          print('sounds extracted:',n)
+          assert n>0
+          PY
+      - name: Status bar notification icon (res/drawable)
+        run: |
+          python3 - <<'PY'
+          import base64,os
+          icons={"mdpi": "iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAACM0lEQVR42sWWvWtUQRTFf/N2X1aMCCJoYVQ0gkHRoCjiFgpio40WWggiWKVVbLXRzr8ghb11IBBstLAxWMTYCGJlCGgRNPhRuPvesfCMjMNLdhXFC5c7c9/MPTP3a16QxL+kYoDuMHAL6AIlEH4bQVLKLcsRSfclPZU0aV3I1g7F6aSwHJf0XNKqpG0ZcBOHYQCi8QlJS/pBp6wr/+TkTQCbJb2y8bkhTh6/71xvTQxoDdwDJgABDx3QQUEdBS56HNbLov3AlIEAXhiobtgTgLZ5K3AWaJmLHKhtOQV0PP4EvI9J1pR4QN/jDcAJoFrrihHgnDcGYCQBCxlIB9jjG+8DTgPbgWngJfAGeA0sRdAIMG5jtY3s9qKQuaYEdrgAjwCH/K0LbPLej8Cybf2MdqSe5V3r2wOy6LjrZWAWKQv6dWBj4rY8MUrf/gOwYF0MfJFmVZysJMoKGANue1xmADXQc6BXgCfWVdbVtqu0Fz2SVEvqZ/JCUs1FgwvKrFeFxK1b0kq+ZN9XlrXHXyVdyfpOy0Za5lQX101KupkCtCXN23g/AYn0QNLBIXpPR9INSYuSxiQRkgfnGDCfBVPmwj5ecJ4/Bt4Cn4FVYJdr4rJT/iTwLI1BbGrXGlI2vVUT1dm682mKp9eLPrwq6Uu2qUqC35P0zZweYlHS0bx+1nrRDkiaGXDySMuS7kgabWrxoeHRbyXNq2u/ngH2uj1XwDt33FlgxvMYt186cPgffxV/lb4D/uWzNXJH/GcAAAAASUVORK5CYII=", "hdpi": "iVBORw0KGgoAAAANSUhEUgAAACQAAAAkCAYAAADhAJiYAAADjklEQVR42u2YzWseVRTGf/PONKkklqoVWz/SQIIrQaPWroILpQEVumktpd0UCoWCCwUXWkoFURAX/gEu3FQqboUqpSJIK0ZQKO7EftDY7680qNW8875PF3mG3gwz8868lJBCD1zuzNyv5557nnPOnUgSy0laLDNJGvRL/fw88BpwAjgK/AfcPTVLqiotSZGfxyUdknRE0os9xvVdqhrjoD4gqS3pqKTBAOySAcrAPCnpey3IzwXtSwIoW+wZSWcN5qqkkT7BRE36JwWs6wBjwBFgnb9/ApzNGXdtM+3XqCPv/gFJv1kzqaRzkoZzBl63xJLWN9FUq0A7HwMTwC0gBr4C/nZ7U3oPA5v9HDV1jF3gWeAtAxvw98OerAmYbPHVwCtNjq6VO+v3rRW5ngf+8Hs/gNYCLwGDHh81ATQGvO6B2feLwJUGO4w8doUJMGpQ6/yeuD2qA2gLMOSjy+SGQ0NdQPL4/83GEX9/xO9tt6tOLJsK1Jrt4CFgpUFV2VFkrQwBa6yZcWB7YArfACeBGeA68K9tddGcUZB+XAYeDTpEBjIGnC8BlAF/ymzaBGz0PGVyGvgJ+NaEmV10AoEPyEvH9auBj+rlRwYkPSbpBUlbJR2X1JX0haQ37P0flpTUCR3dHKC268/cnvQRm97xHM/VHdMqUH8msettwCobY1STaQO2zxl/u+75kl5zhIDmCyZOTdk9BhTXZFrqcgY4Z/fRKTLiKkB/FdA7NpD3bLhpzbQ3m+MSMO3NVrG0VQTo98CPhFqS6X8wUHmrJqBZp7lVsSxatGZgULty7Coy8M8bJmmxpMcr0uMs63yziGXDkmbMtipQX0oaChaM7RaiBglbyNgPJe0tyxj35RbPS+r6hKTJEo0kAdCwJLk8fETSYUk/lPmhlnd+ylpKe4CSpK8l7ZD0RJD89yqjkj6SNCvpH0lrQ+2GoSM2LaeA78youMQYuznDngVuAseBY8AF4JrZddkRf8LZxCTwoA1/0mOytSlL8N+1BuYLPHheW6mqZb4kLO0sigBFKs067Pfgbo1FMyKktr/U790AwC0/z0naXBaOys456/h2YODtEvZVSSdHkF+DuJb0e3PdKGm64Kg6BccZaipsm5P0QWD4cT9X6fx1erfTiXYDDf0p6dPgKtTzCh7V+D90hwELssFseRl42gzKrkhXHFB/cQL2o69QWXbaM7hG939Y3WuAbgM0KPjL4SVT8wAAAABJRU5ErkJggg==", "xhdpi": "iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAFBklEQVR42u2aW4hVVRjHf3ufMzmlxjhaY5ZZOFGMmUVZL5ENFN0eosCEegmMoF56sKArQgQ+FOWjrz0FvUgUBTJkN6MLQ6V2s2wc05qsyS5mjXP2/vfgt+hjs885e599mGbABYu9z9pr7fX9v/v69okkMZdbzBxvcx5AvYM1kQFP7Hc/cC9wOvAqsMfGNRslUDPCEuBcYAvwJnAC2ArsnkniT+4kFemRpJrd90l6RtKUpIOSrsjMYyZ7kUmxI2yDpAM62T6WtMDG6zNNeFEAsSNwq/5r30paZM9q/xfxkloacQykwADwEjAMTFvfABw1J9CYjV7IEz8CXAr8A/QCm4FRoMfAVG1RFaOPciJxZH0+sAtYDUwB84D9wJB5oXRGvU0JNxq4/6IR33CS2mIuM6pIfGTXRcDSzFglADXj7ibgDlOR2MYnzBYiF8SqAlgFXFslK4gz9wmwAnja7usmDYDXgeM2T12S/BBwVRUJ1HO48gJwhgGI3PiOzO9utIuBS7plAwlwualOamrjbeJr43zaRQAXAYNu/8o28GCGSBnHjwGHu5jnBGJXAMssEVQn0vUABoA77SW1DLE/ApMVAQT1q9v7+4z4BQakbj0uA8QDGAYWG/ezL5juQHUCI+oui5W55YYB6Le559jYtIsvsVsbFTHi29wmWcNeApwJ/FEiBihHrxcDK033b3YMfAS4ANhnwXLCgLRlmo/Euy1weV0M91PmMcYLAAhrFwLXWV9r3mZpQelNGphR4D1gJ/Bzngp7CQzm+OPIuDDPno9nTmPNOI/lTp+bA/jSOL8SuBA4Dzjb8qlg1L8Ah4ADJoX9wJjt+WdTprnUtFmbtuvmLub+CyXd7fZ41A5Kpd8VFzRGgNs78NeRS0WCQdaMoztNNbH739ycwh4pzhF93jk4BdYAV7sxChpyaqAbLouNgF+BI/b7kFPXxHmqthlvnMPpZoTEwFNdCGTeMXxvBjuR4wFLx4GjbaoRqbnaa4xLtQogwr5jBiLpNEn0AMbtmrbh3DbnvaomdvuAr0qm01EzAJ+1EWPNJXzPuXS7UzXCiP+0JMPVDMBIgXS5Zsb1EPCAhf6eCgC+AD5sI/msGg80iwP9kibML6ct4kIqqWHxYb0rrcQd+PHTJPUWmNdj11WStrWqCz2bCV6tQASQT7j19S5X5zxj1kjaI2l1MwCRpEEjPmkjhQAisfvtkpZnCmJ1u5aVTJQj0Y0m9U2tKnOhwvZ8QSmE1rDrEUmPS1rShKi69ZrrAWDNPfPrhiXtsPe/nZfK+Gw0GHCvJV/nm9EUcW8+LvwEfAK8BrxjBru3hIH3AdcD9wO32NgPdvifcBE7t7AVXOVNwBuOsKhE2pAX4HYB7xohY5YLYSnE31aqv8xS7xvtgBMYcxy4AfjInc9blteDiB52qpSqeAteqlFg7glJfzUZD/a1vlUW3MyQwuQnOwSRZyfT1htGXJIBHZ5P2djv7YhvV17PglBBrqqktAJjEuc4vpG0tsj5o51LC4vvk3TMgUi6DMJ7vJclDRQ9PBUNJkgakjSSkUajQ9Xy0Ty07yTdk7NvZQBZTmy0LzS+JU4yaYuglye9w5Iec0fKuEw0j0p8qY9dtjofuBW4C1gHnFUymZsE3gdeAbbb6cy78UofOIp8avWbLDP/vQ640rLF5S52pMBBq+6NAh8Ab7lSZaiOJJ0caDoBMKvaqf9KnAJQsf0L2NDR8wpJy1EAAAAASUVORK5CYII=", "xxhdpi": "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", "xxxhdpi": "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"}
+          for k,v in icons.items():
+              d='android/app/src/main/res/drawable-'+k
+              os.makedirs(d,exist_ok=True)
+              open(d+'/ic_stat_meeqat.png','wb').write(base64.b64decode(v))
+          print('icons written:',len(icons))
+          PY
+      - name: Home-screen widget (layout, drawable, xml)
+        run: |
+          R=android/app/src/main/res
+          mkdir -p $R/layout $R/drawable $R/xml $R/values
+          cat > $R/layout/widget_prayer.xml <<'XML_0'
+          <?xml version="1.0" encoding="utf-8"?>
+          <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/w_root"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:layoutDirection="rtl">
+
+          <ImageView
+              android:id="@+id/w_bg"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:importantForAccessibility="no"
+              android:scaleType="fitXY"
+              android:src="@drawable/widget_bg" />
+
+          <LinearLayout
+              android:id="@+id/w_body"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:orientation="vertical"
+              android:padding="14dp">
+
+              <LinearLayout
+                  android:id="@+id/w_cur_row"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginBottom="4dp"
+                  android:gravity="center"
+                  android:orientation="horizontal"
+                  android:visibility="gone">
+
+                  <TextView
+                      android:id="@+id/w_cur_name"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:background="@drawable/widget_cur_bg"
+                      android:maxLines="1"
+                      android:paddingBottom="2dp"
+                      android:paddingEnd="14dp"
+                      android:paddingStart="14dp"
+                      android:paddingTop="2dp"
+                      android:text="صلاة العصر"
+                      android:textColor="#F6E3B4"
+                      android:shadowColor="#99000000"
+                      android:shadowDx="0"
+                      android:shadowDy="1"
+                      android:shadowRadius="4"
+                      android:textSize="26sp"
+                      android:textStyle="bold" />
+
+                  <Chronometer
+                      android:id="@+id/w_cur_cd"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_marginStart="6dp"
+                      android:background="@drawable/widget_cur_bg"
+                      android:layoutDirection="ltr"
+                      android:paddingBottom="2dp"
+                      android:paddingEnd="8dp"
+                      android:paddingStart="8dp"
+                      android:paddingTop="2dp"
+                      android:text="+00:26:03"
+                      android:textColor="#F6E3B4"
+                      android:shadowColor="#99000000"
+                      android:shadowDx="0"
+                      android:shadowDy="1"
+                      android:shadowRadius="4"
+                      android:textDirection="ltr"
+                      android:textSize="22.5sp"
+                      android:textStyle="bold" />
+              </LinearLayout>
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal">
+
+                  <TextView
+                      android:id="@+id/w_label"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:text="الصلاة القادمة"
+                      android:textColor="#E3C07A"
+                      android:shadowColor="#99000000"
+                      android:shadowDx="0"
+                      android:shadowDy="1"
+                      android:shadowRadius="4"
+                      android:textSize="14sp" />
+
+                  <TextView
+                      android:id="@+id/w_time"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="05:09 ص"
+                      android:textColor="#CCFFFFFF"
+                      android:shadowColor="#99000000"
+                      android:shadowDx="0"
+                      android:shadowDy="1"
+                      android:shadowRadius="4"
+                      android:textSize="14sp" />
+                  <ImageView
+                      android:id="@+id/w_tr"
+                      android:layout_width="28dp"
+                      android:layout_height="26dp"
+                      android:layout_marginBottom="-2dp"
+                      android:layout_marginStart="6dp"
+                      android:layout_marginTop="-2dp"
+                      android:contentDescription="الشفافية"
+                      android:padding="5dp"
+                      android:scaleType="fitCenter"
+                      android:src="@drawable/widget_tr_icon" />
+              </LinearLayout>
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="2dp"
+                  android:orientation="horizontal">
+
+                  <TextView
+                      android:id="@+id/w_name"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:maxLines="1"
+                      android:text="الفجر"
+                      android:textColor="#FFFFFF"
+                      android:shadowColor="#99000000"
+                      android:shadowDx="0"
+                      android:shadowDy="1"
+                      android:shadowRadius="4"
+                      android:textSize="22sp"
+                      android:textStyle="bold" />
+
+                  <Chronometer
+                      android:id="@+id/w_cd"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_marginStart="10dp"
+                      android:layoutDirection="ltr"
+                      android:text="00:10:22"
+                      android:textColor="#FFFFFF"
+                      android:shadowColor="#99000000"
+                      android:shadowDx="0"
+                      android:shadowDy="1"
+                      android:shadowRadius="4"
+                      android:textDirection="ltr"
+                      android:textSize="22.5sp"
+                      android:textStyle="bold" />
+              </LinearLayout>
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="0dp"
+                  android:layout_marginTop="8dp"
+                  android:layout_weight="1"
+                  android:gravity="bottom"
+                  android:orientation="horizontal"
+                  android:weightSum="5">
+
+                  <LinearLayout
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:gravity="center"
+                      android:orientation="vertical">
+
+                      <TextView
+                          android:id="@+id/w_n0"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="الفجر"
+                          android:textColor="#B3FFFFFF"
+                          android:shadowColor="#99000000"
+                          android:shadowDx="0"
+                          android:shadowDy="1"
+                          android:shadowRadius="4"
+                          android:textSize="13sp" />
+
+                      <TextView
+                          android:id="@+id/w_t0"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="05:09"
+                          android:textColor="#B3FFFFFF"
+                          android:shadowColor="#99000000"
+                          android:shadowDx="0"
+                          android:shadowDy="1"
+                          android:shadowRadius="4"
+                          android:textSize="13sp" />
+                  </LinearLayout>
+
+                  <LinearLayout
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:gravity="center"
+                      android:orientation="vertical">
+
+                      <TextView
+                          android:id="@+id/w_n1"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="الظهر"
+                          android:textColor="#B3FFFFFF"
+                          android:shadowColor="#99000000"
+                          android:shadowDx="0"
+                          android:shadowDy="1"
+                          android:shadowRadius="4"
+                          android:textSize="13sp" />
+
+                      <TextView
+                          android:id="@+id/w_t1"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="11:59"
+                          android:textColor="#B3FFFFFF"
+                          android:shadowColor="#99000000"
+                          android:shadowDx="0"
+                          android:shadowDy="1"
+                          android:shadowRadius="4"
+                          android:textSize="13sp" />
+                  </LinearLayout>
+
+                  <LinearLayout
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:gravity="center"
+                      android:orientation="vertical">
+
+                      <TextView
+                          android:id="@+id/w_n2"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="العصر"
+                          android:textColor="#B3FFFFFF"
+                          android:shadowColor="#99000000"
+                          android:shadowDx="0"
+                          android:shadowDy="1"
+                          android:shadowRadius="4"
+                          android:textSize="13sp" />
+
+                      <TextView
+                          android:id="@+id/w_t2"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="03:04"
+                          android:textColor="#B3FFFFFF"
+                          android:shadowColor="#99000000"
+                          android:shadowDx="0"
+                          android:shadowDy="1"
+                          android:shadowRadius="4"
+                          android:textSize="13sp" />
+                  </LinearLayout>
+
+                  <LinearLayout
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:gravity="center"
+                      android:orientation="vertical">
+
+                      <TextView
+                          android:id="@+id/w_n3"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="المغرب"
+                          android:textColor="#B3FFFFFF"
+                          android:shadowColor="#99000000"
+                          android:shadowDx="0"
+                          android:shadowDy="1"
+                          android:shadowRadius="4"
+                          android:textSize="13sp" />
+
+                      <TextView
+                          android:id="@+id/w_t3"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="05:25"
+                          android:textColor="#B3FFFFFF"
+                          android:shadowColor="#99000000"
+                          android:shadowDx="0"
+                          android:shadowDy="1"
+                          android:shadowRadius="4"
+                          android:textSize="13sp" />
+                  </LinearLayout>
+
+                  <LinearLayout
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:gravity="center"
+                      android:orientation="vertical">
+
+                      <TextView
+                          android:id="@+id/w_n4"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="العشاء"
+                          android:textColor="#B3FFFFFF"
+                          android:shadowColor="#99000000"
+                          android:shadowDx="0"
+                          android:shadowDy="1"
+                          android:shadowRadius="4"
+                          android:textSize="13sp" />
+
+                      <TextView
+                          android:id="@+id/w_t4"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="06:40"
+                          android:textColor="#B3FFFFFF"
+                          android:shadowColor="#99000000"
+                          android:shadowDx="0"
+                          android:shadowDy="1"
+                          android:shadowRadius="4"
+                          android:textSize="13sp" />
+                  </LinearLayout>
+              </LinearLayout>
+          </LinearLayout>
+          </FrameLayout>
+          XML_0
+          cat > $R/drawable/widget_bg.xml <<'XML_1'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android"
+              android:shape="rectangle">
+              <gradient
+                  android:angle="315"
+                  android:endColor="#03241C"
+                  android:startColor="#0B5D49" />
+              <corners android:radius="24dp" />
+              <stroke
+                  android:width="1dp"
+                  android:color="#47E3C07A" />
+          </shape>
+          XML_1
+          cat > $R/drawable/widget_cur_bg.xml <<'XML_8'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android"
+              android:shape="rectangle">
+              <solid android:color="#73042820" />
+              <corners android:radius="20dp" />
+          </shape>
+          XML_8
+          cat > $R/xml/prayer_widget_info.xml <<'XML_2'
+          <?xml version="1.0" encoding="utf-8"?>
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:description="@string/meeqat_widget_desc"
+              android:initialLayout="@layout/widget_prayer"
+              android:minHeight="110dp"
+              android:minWidth="250dp"
+              android:previewLayout="@layout/widget_prayer"
+              android:resizeMode="horizontal|vertical"
+              android:targetCellHeight="2"
+              android:targetCellWidth="4"
+              android:updatePeriodMillis="1800000"
+              android:widgetCategory="home_screen" />
+          XML_2
+          cat > $R/values/meeqat_widget.xml <<'XML_3'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="meeqat_widget_desc">الصلاة القادمة والوقت المتبقي</string>
+              <string name="meeqat_widget_today_desc">أوقات الصلاة لليوم الحالي</string>
+          </resources>
+          XML_3
+          cat > $R/layout/widget_today.xml <<'XML_4'
+          <?xml version="1.0" encoding="utf-8"?>
+          <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/d_root"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:layoutDirection="rtl">
+
+          <ImageView
+              android:id="@+id/d_bg"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:importantForAccessibility="no"
+              android:scaleType="fitXY"
+              android:src="@drawable/widget_bg" />
+
+          <LinearLayout
+              android:id="@+id/d_body"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:orientation="vertical"
+              android:padding="12dp">
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal"
+                  android:paddingBottom="4dp"
+                  android:paddingEnd="10dp"
+                  android:paddingStart="10dp">
+
+                  <TextView
+                      android:id="@+id/d_title"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:text="مواقيت اليوم"
+                      android:textColor="#E3C07A"
+                      android:shadowColor="#99000000"
+                      android:shadowDx="0"
+                      android:shadowDy="1"
+                      android:shadowRadius="4"
+                      android:textSize="13sp"
+                      android:textStyle="bold" />
+
+                  <TextView
+                      android:id="@+id/d_date"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:maxLines="1"
+                      android:text="الجمعة، 27 نوفمبر"
+                      android:textColor="#CCFFFFFF"
+                      android:shadowColor="#99000000"
+                      android:shadowDx="0"
+                      android:shadowDy="1"
+                      android:shadowRadius="4"
+                      android:textSize="12sp" />
+                  <ImageView
+                      android:id="@+id/d_tr"
+                      android:layout_width="28dp"
+                      android:layout_height="26dp"
+                      android:layout_marginBottom="-2dp"
+                      android:layout_marginStart="6dp"
+                      android:layout_marginTop="-2dp"
+                      android:contentDescription="الشفافية"
+                      android:padding="5dp"
+                      android:scaleType="fitCenter"
+                      android:src="@drawable/widget_tr_icon" />
+              </LinearLayout>
+
+              <LinearLayout
+                  android:id="@+id/d_r0"
+                  android:layout_width="match_parent"
+                  android:layout_height="0dp"
+                  android:layout_weight="1"
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal"
+                  android:paddingEnd="10dp"
+                  android:paddingStart="10dp">
+
+                  <TextView
+                      android:id="@+id/d_n0"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:maxLines="1"
+                      android:text="الفجر"
+                      android:textColor="#FFFFFF"
+                      android:shadowColor="#99000000"
+                      android:shadowDx="0"
+                      android:shadowDy="1"
+                      android:shadowRadius="4"
+                      android:textSize="15sp" />
+
+                  <TextView
+                      android:id="@+id/d_t0"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:maxLines="1"
+                      android:text="05:09 ص"
+                      android:textColor="#FFFFFF"
+                      android:shadowColor="#99000000"
+                      android:shadowDx="0"
+                      android:shadowDy="1"
+                      android:shadowRadius="4"
+                      android:textSize="15sp"
+                      android:textStyle="bold" />
+              </LinearLayout>
+
+              <LinearLayout
+                  android:id="@+id/d_r1"
+                  android:layout_width="match_parent"
+                  android:layout_height="0dp"
+                  android:layout_weight="1"
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal"
+                  android:paddingEnd="10dp"
+                  android:paddingStart="10dp">
+
+                  <TextView
+                      android:id="@+id/d_n1"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:maxLines="1"
+                      android:text="الشروق"
+                      android:textColor="#FFFFFF"
+                      android:shadowColor="#99000000"
+                      android:shadowDx="0"
+                      android:shadowDy="1"
+                      android:shadowRadius="4"
+                      android:textSize="15sp" />
+
+                  <TextView
+                      android:id="@+id/d_t1"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:maxLines="1"
+                      android:text="06:29 ص"
+                      android:textColor="#FFFFFF"
+                      android:shadowColor="#99000000"
+                      android:shadowDx="0"
+                      android:shadowDy="1"
+                      android:shadowRadius="4"
+                      android:textSize="15sp"
+                      android:textStyle="bold" />
+              </LinearLayout>
+
+              <LinearLayout
+                  android:id="@+id/d_r2"
+                  android:layout_width="match_parent"
+                  android:layout_height="0dp"
+                  android:layout_weight="1"
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal"
+                  android:paddingEnd="10dp"
+                  android:paddingStart="10dp">
+
+                  <TextView
+                      android:id="@+id/d_n2"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:maxLines="1"
+                      android:text="الظهر"
+                      android:textColor="#FFFFFF"
+                      android:shadowColor="#99000000"
+                      android:shadowDx="0"
+                      android:shadowDy="1"
+                      android:shadowRadius="4"
+                      android:textSize="15sp" />
+
+                  <TextView
+                      android:id="@+id/d_t2"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:maxLines="1"
+                      android:text="11:59 ص"
+                      android:textColor="#FFFFFF"
+                      android:shadowColor="#99000000"
+                      android:shadowDx="0"
+                      android:shadowDy="1"
+                      android:shadowRadius="4"
+                      android:textSize="15sp"
+                      android:textStyle="bold" />
+              </LinearLayout>
+
+              <LinearLayout
+                  android:id="@+id/d_r3"
+                  android:layout_width="match_parent"
+                  android:layout_height="0dp"
+                  android:layout_weight="1"
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal"
+                  android:paddingEnd="10dp"
+                  android:paddingStart="10dp">
+
+                  <TextView
+                      android:id="@+id/d_n3"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:maxLines="1"
+                      android:text="العصر"
+                      android:textColor="#FFFFFF"
+                      android:shadowColor="#99000000"
+                      android:shadowDx="0"
+                      android:shadowDy="1"
+                      android:shadowRadius="4"
+                      android:textSize="15sp" />
+
+                  <TextView
+                      android:id="@+id/d_t3"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:maxLines="1"
+                      android:text="03:04 م"
+                      android:textColor="#FFFFFF"
+                      android:shadowColor="#99000000"
+                      android:shadowDx="0"
+                      android:shadowDy="1"
+                      android:shadowRadius="4"
+                      android:textSize="15sp"
+                      android:textStyle="bold" />
+              </LinearLayout>
+
+              <LinearLayout
+                  android:id="@+id/d_r4"
+                  android:layout_width="match_parent"
+                  android:layout_height="0dp"
+                  android:layout_weight="1"
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal"
+                  android:paddingEnd="10dp"
+                  android:paddingStart="10dp">
+
+                  <TextView
+                      android:id="@+id/d_n4"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:maxLines="1"
+                      android:text="المغرب"
+                      android:textColor="#FFFFFF"
+                      android:shadowColor="#99000000"
+                      android:shadowDx="0"
+                      android:shadowDy="1"
+                      android:shadowRadius="4"
+                      android:textSize="15sp" />
+
+                  <TextView
+                      android:id="@+id/d_t4"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:maxLines="1"
+                      android:text="05:25 م"
+                      android:textColor="#FFFFFF"
+                      android:shadowColor="#99000000"
+                      android:shadowDx="0"
+                      android:shadowDy="1"
+                      android:shadowRadius="4"
+                      android:textSize="15sp"
+                      android:textStyle="bold" />
+              </LinearLayout>
+
+              <LinearLayout
+                  android:id="@+id/d_r5"
+                  android:layout_width="match_parent"
+                  android:layout_height="0dp"
+                  android:layout_weight="1"
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal"
+                  android:paddingEnd="10dp"
+                  android:paddingStart="10dp">
+
+                  <TextView
+                      android:id="@+id/d_n5"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:maxLines="1"
+                      android:text="العشاء"
+                      android:textColor="#FFFFFF"
+                      android:shadowColor="#99000000"
+                      android:shadowDx="0"
+                      android:shadowDy="1"
+                      android:shadowRadius="4"
+                      android:textSize="15sp" />
+
+                  <TextView
+                      android:id="@+id/d_t5"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:maxLines="1"
+                      android:text="06:40 م"
+                      android:textColor="#FFFFFF"
+                      android:shadowColor="#99000000"
+                      android:shadowDx="0"
+                      android:shadowDy="1"
+                      android:shadowRadius="4"
+                      android:textSize="15sp"
+                      android:textStyle="bold" />
+              </LinearLayout>
+          </LinearLayout>
+          </FrameLayout>
+          XML_4
+          cat > $R/drawable/widget_row_hl.xml <<'XML_5'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android"
+              android:shape="rectangle">
+              <solid android:color="#33E3C07A" />
+              <corners android:radius="12dp" />
+          </shape>
+          XML_5
+          cat > $R/xml/today_widget_info.xml <<'XML_6'
+          <?xml version="1.0" encoding="utf-8"?>
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:description="@string/meeqat_widget_today_desc"
+              android:initialLayout="@layout/widget_today"
+              android:minHeight="200dp"
+              android:minWidth="180dp"
+              android:previewLayout="@layout/widget_today"
+              android:resizeMode="horizontal|vertical"
+              android:targetCellHeight="3"
+              android:targetCellWidth="3"
+              android:updatePeriodMillis="1800000"
+              android:widgetCategory="home_screen" />
+          XML_6
+          cat > $R/drawable/widget_tr_icon.xml <<'XML_9'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportHeight="24"
+              android:viewportWidth="24">
+              <path
+                  android:fillColor="#E3C07A"
+                  android:pathData="M12,22c5.52,0 10,-4.48 10,-10S17.52,2 12,2 2,6.48 2,12s4.48,10 10,10zM12,20V4c4.41,0 8,3.59 8,8s-3.59,8 -8,8z" />
+          </vector>
+          XML_9
+          cat > $R/xml/meeqat_share_paths.xml <<'XML_7'
+          <?xml version="1.0" encoding="utf-8"?>
+          <paths xmlns:android="http://schemas.android.com/apk/res/android">
+              <cache-path name="meeqat_share" path="shared/" />
+          </paths>
+          XML_7
+      - name: Restore signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: echo "$KEYSTORE_B64" | base64 -d > meeqat.jks
+      - name: Fixed signing and version
+        run: |
+          python3 - <<'PY'
+          import re
+          p='android/app/build.gradle'
+          s=open(p).read()
+          sign='''android {
+              signingConfigs {
+                  release {
+                      storeFile file("../../meeqat.jks")
+                      storePassword System.getenv("KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("KEY_ALIAS")
+                      keyPassword System.getenv("KEY_PASSWORD")
+                  }
+                  debug {
+                      storeFile file("../../meeqat.jks")
+                      storePassword System.getenv("KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("KEY_ALIAS")
+                      keyPassword System.getenv("KEY_PASSWORD")
+                  }
+              }'''
+          s=s.replace('android {',sign,1)
+          s=re.sub(r'(buildTypes\s*\{\s*release\s*\{)',r'\1\n            signingConfig signingConfigs.release',s,count=1)
+          s=re.sub(r'versionCode\s*=?\s*\d+','versionCode = ${{ github.run_number }}',s,count=1)
+          s=re.sub(r'versionName\s*=?\s*"[^"]*"','versionName = "1.0.%d"'%(${{ github.run_number }}-122),s,count=1)
+          open(p,'w').write(s)
+          PY
+      - name: Build release APK + AAB (same version for GitHub and Google Play)
+        working-directory: meeqat-apk/android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew assembleRelease bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meeqat-release
+          path: |
+            meeqat-apk/android/app/build/outputs/apk/release/app-release.apk
+            meeqat-apk/android/app/build/outputs/bundle/release/app-release.aab
+      - name: Publish GitHub Release (manual run, or [release] in the commit message)
+        if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ github.run_number }}
+          INPUT_NOTES: ${{ github.event.inputs.notes }}
+        run: |
+          VER="1.0.$(( ${TAG#v} - 122 ))"
+          cp android/app/build/outputs/apk/release/app-release.apk "meeqat-$VER.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "meeqat.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "meeqat-$VER.aab"          
+          if [ -n "$INPUT_NOTES" ]; then
+            NOTES="$INPUT_NOTES"
+          else
+            NOTES="$(git log -1 --pretty=%B | sed 's/\[release\]//Ig' | sed -e 's/[[:space:]]*$//')"
+          fi
+          if [ -z "$NOTES" ]; then NOTES="تحديث جديد لتطبيق ميقات"; fi
+          printf '%s\n' "$NOTES" > release-notes.txt
+          gh release delete "$TAG" --yes --cleanup-tag >/dev/null 2>&1 || true
+          gh release create "$TAG" "meeqat-$VER.apk" "meeqat.apk" "meeqat-$VER.aab" --title "ميقات $VER" --notes-file release-notes.txt --target "$GITHUB_SHA"
