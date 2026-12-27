@@ -1048,8 +1048,9 @@ function kofiBody(){
 }
 function kofiOpen(){try{window.open(KOFI_URL,"_blank")}catch(e){try{location.href=KOFI_URL}catch(e2){}}}
 /* ===== بطاقة «عن ميقات»: التعريف بالتطبيق ومشاركة رابط آخر نسخة ===== */
-/* الرابط يحوّل دائماً إلى ملف meeqat.apk في آخر Release (يرفعه build-apk.yml مع كل إصدار) */
-const ABT_URL="https://github.com/"+UPD_REPO+"/releases/latest/download/meeqat.apk";
+/* رابط المشاركة: صفحة التطبيق على Google Play؛ وزر التحميل المباشر يحوّل دائماً إلى ملف meeqat.apk في آخر Release (يرفعه build-apk.yml مع كل إصدار) */
+const ABT_URL="https://play.google.com/store/apps/details?id=com.murhaf.meeqat";
+const ABT_APK="https://github.com/"+UPD_REPO+"/releases/latest/download/meeqat.apk";
 function abtText(){return qT("🕌 ميقات... صلاتك أولويتك.\nهل ترغب في المحافظة على صلواتك في وقتها، وتحفيز أبنائك على الالتزام بها؟ 🤍\nميقات تطبيق خاص بأجهزة أندرويد فقط، مجاني بالكامل وبدون أي إعلانات، يساعدك على تتبّع صلواتك الخمس بأسلوب عصري وتفاعلي، مع نظام نقاط يشجّعك على المواظبة.\n✨ أبرز الميزات:\n🕐 مواقيت الصلاة حسب موقعك، مع الأذان والتنبيهات.\n📿 تسجيل الصلوات بنظام نقاط حسب طريقة أدائها.\n⏰ تذكير بالصلوات غير المسجّلة وتتبع الفوائت.\n🏆 إنجازات وتقارير يومية وأسبوعية وشهرية قابلة للمشاركة.\n🌙 العربية والإنجليزية، والتاريخ الهجري، وخيارات خاصة للأخوات.\n👨‍👩‍👧 مناسب لجميع أفراد الأسرة، للصغار والكبار.\n📱 حمّل ميقات لأندرويد :\n","🕌 Meeqat... your prayer is your priority.\nWould you like to keep your prayers on time and motivate your children to stay committed to them? 🤍\nMeeqat is an Android-only app, completely free and ad-free, that helps you track your five daily prayers in a modern, interactive way, with a points system that encourages consistency.\n✨ Key features:\n🕐 Prayer times based on your location, with adhan and alerts.\n📿 Log your prayers with points based on how you performed them.\n⏰ Reminders for unlogged prayers and tracking of missed ones.\n🏆 Achievements and shareable daily, weekly and monthly reports.\n🌙 Arabic and English, Hijri date, and special options for sisters.\n👨‍👩‍👧 Suitable for the whole family, young and old.\n📱 Download Meeqat for Android:\n")+ABT_URL}
 function abtBody(){
   const lg=document.querySelector(".brand .logo"),src=lg&&lg.getAttribute("src")||"";
@@ -1058,8 +1059,8 @@ function abtBody(){
     '<div class="kfn">'+qT("ميقات يساعدك على المحافظة على صلاتك: مواقيت دقيقة حسب موقعك وطريقة الحساب المعتمدة في بلدك، أذان وتنبيهات قبل الوقت وبعده، تسجيل الصلوات بالنقاط مع تقارير يومية وأسبوعية وشهرية، بوصلة القبلة، وودجت للشاشة الرئيسية. مجاني وبدون إعلانات، وبياناتك محفوظة على جهازك.","Meeqat helps you keep up your prayers: accurate times for your location and your country's calculation method, adhan and reminders before and after each prayer, prayer logging with points and daily, weekly and monthly reports, a Qibla compass, and home-screen widgets. Free, ad-free, and your data stays on your device.")+'</div>'+lv+
     '<button class="btn abtour" id="abtour" type="button">✨ '+qT("جولة تعريفية بميقات","Take a tour of Meeqat")+'</button>'+
     '<button class="btn" id="abs" type="button">📤 '+qT("مشاركة التطبيق","Share the app")+'</button>'+
-    '<button class="btn g" id="abc" type="button">🔗 '+qT("نسخ رابط التحميل","Copy download link")+'</button>'+
-    '<div class="toast">'+qT("الرابط يفتح دائماً آخر نسخة منشورة من التطبيق لأندرويد.","The link always points to the latest published Android version.")+'</div>';
+    '<button class="btn g" id="abc" type="button">⬇️ '+qT("تحميل مباشر apk","Direct APK download")+'</button>'+
+    '<div class="toast">'+qT("المشاركة برابط Google Play، والتحميل المباشر ينزّل آخر نسخة APK منشورة.","Sharing uses the Google Play link; direct download fetches the latest published APK.")+'</div>';
 }
 function abtOpen(u){try{window.open(u,"_blank")}catch(e){try{location.href=u}catch(e2){}}}
 /* ===== جولة تعريفية بميقات: سلايدات تُفتح من بطاقة «معلومات ومشاركة ميقات» (روابط واتساب والموقع أزرار فقط) ===== */
@@ -1069,7 +1070,7 @@ const TOUR=[
   {ic:"🔔",t:["أذان يصلك أينما كنت","An adhan that reaches you anywhere"],b:[["أصوات الأذان: الحرم المكي، القطامي، العفاسي، عبدالباسط، حلب، أو ملفك الخاص","Adhan voices: Makkah Haram, Al-Qatami, Al-Afasy, Abdul Basit, Aleppo, or your own file"],["يصلك والتطبيق مغلق وعلى شاشة القفل","Reaches you even when the app is closed and on the lock screen"],["مستوى الصوت والتفعيل لكل صلاة على حدة","Volume and on/off for each prayer separately"],["اقلب جوالك على وجهه ليتوقف الصوت","Flip your phone face-down to silence it"]]},
   {ic:"⏰",t:["تذكيرات تعينك ولا تزعجك","Reminders that help, not annoy"],b:[["قبل الصلاة بـ 5 إلى 20 دقيقة لتستعد","5 to 20 minutes before the prayer, so you can get ready"],["إن لم تسجّل صلاتك: بعد 20 دقيقة، وبعد ساعة، وقبل خروج الوقت بـ 10 دقائق","If you haven't logged it: after 20 minutes, after an hour, and 10 minutes before the time ends"],["الصلوات الفائتة: إشعار لطيف كل 6 ساعات، تفعّله أو توقفه من الإعدادات","Missed prayers: a gentle notice every 6 hours — turn it on or off in Settings"],["لكل تنبيه نغمته ومستوى صوته","Each alert has its own tone and volume"]]},
   {ic:"✅",t:["سجّل صلاتك بضغطة","Log your prayer in one tap"],pt:[["جماعة في المسجد","In congregation at the mosque","+10"],["جماعة في البيت أو العمل، أو منفرداً في المسجد","Congregation at home/work, or alone at the mosque","+5"],["منفرداً على وقتها","Alone, on time","+3"],["منفرداً متأخراً","Alone, late","+2"],["قضاء","Made up (qada)","+1"]]},
-  {ic:"📿",t:["أذكار بعد الصلاة والمسبحة","Adhkar after prayer & tasbih"],b:[["أذكار ما بعد الصلاة مكتوبة بعدّادات لمس، تظهر بعد تسجيل صلاتك (ويمكن إيقافها من الإعدادات)","Written post-prayer adhkar with tap counters, shown after you log your prayer (can be turned off in Settings)"],["مسبحة بشكل حقيقي من زر «المسبحة» في الشاشة الرئيسية، بأهداف 33 و100 و200 و500 و1000 أو بلا هدف","A realistic tasbih from the «Tasbih» button on the home screen, with goals of 33, 100, 200, 500, 1000 or no goal"],["أخطأت في تسجيل صلاة انتهى وقتها أو نسيته؟ انقر على تسجيلها 10 مرات متتالية لتصحيحه بعد إقرار وتعهّد، وكذلك صلاة الضحى بعد فوات وقتها من بطاقة الشروق","Logged a prayer wrongly or forgot it after its time ended? Tap its record 10 times in a row to correct it after a pledge — and Duha from the sunrise card after its time ends too"]]},
+  {ic:"📿",t:["أذكار بعد الصلاة والمسبحة","Adhkar after prayer & tasbih"],b:[["أذكار ما بعد الصلاة مكتوبة بعدّادات لمس، تظهر بعد تسجيل صلاتك (ويمكن إيقافها من الإعدادات)","Written post-prayer adhkar with tap counters, shown after you log your prayer (can be turned off in Settings)"],["مسبحة بشكل حقيقي من زر «المسبحة» في الشاشة الرئيسية، بأهداف 33 و100 و200 و500 و1000 أو بلا هدف","A realistic tasbih from the «Tasbih» button on the home screen, with goals of 33, 100, 200, 500, 1000 or no goal"],["أخطأت في تسجيل صلاة انتهى وقتها أو نسيته؟ انقر على تسجيلها 10 مرات متتالية لتصحيحه بعد إقرار وتعهّد، وكذلك صلاة الضحى بعد فوات وقتها من بطاقة الشروق، وتسجيلات اليوم السابق بالسحب لعرضه ثم النقر عليها 10 مرات","Logged a prayer wrongly or forgot it after its time ended? Tap its record 10 times in a row to correct it after a pledge — and Duha from the sunrise card after its time ends too, and yesterday\u2019s records by swiping to that day and tapping them 10 times"]]},
   {ic:"🤍",t:["لا تضيع منك صلاة","Never lose a prayer"],b:[["إن مرّ وقت الصلاة دون تسجيل، يسجّلها التطبيق فائتة تلقائياً حتى لا تُنسى","If a prayer's time passes unlogged, it's recorded as missed so it isn't forgotten"],["تقضي الفوائت من بطاقة «الصلوات الفائتة»، وتختار ما قضيته دفعة واحدة","Make up missed prayers from the «Missed prayers» card, selecting several at once"],["للأخوات: خيار «عذر شرعي» يوقف المحاسبة طوال فترة العذر، ويمكن إلغاؤه في أي وقت","For sisters: a «Valid excuse» option pauses tracking during the excuse period and can be cancelled anytime"]]},
   {ic:"🌟",t:["يوم تفخر به","A day to be proud of"],b:[["عند اكتمال صلواتك تتحول حلقة النقاط إلى دائرة مضيئة بمستويات وألقاب مثل «يوم رائع»","When your prayers are complete, the points ring turns into a glowing circle with levels and titles like «Wonderful day»"],["تقرير اليوم بصورة جميلة تشاركها مع من تحب","A beautiful daily report image you can share with loved ones"],["تقارير أسبوعية وشهرية: منحنى لتقدّمك، وتقدير، ومقارنة بالفترة السابقة","Weekly and monthly reports: a progress curve, a rating, and a comparison with the previous period"],["تتصفح أيامك السابقة بالسحب","Browse previous days by swiping"]]},
   {ic:"🧭",t:["أدوات تلازمك","Tools that stay with you"],b:[["بوصلة القبلة من الشاشة الرئيسية","A Qibla compass right from the home screen"],["ودجتان للشاشة الرئيسية: الصلاة القادمة مع العدّاد، ومواقيت اليوم كلها، بشفافية تضبطها بنفسك","Two home-screen widgets: the next prayer with a countdown, and all of today's times, with adjustable transparency"],["مشاهد متغيرة تعبّر عن وقت كل صلاة","Changing scenes that reflect each prayer time"]]},
@@ -1155,7 +1156,7 @@ function abtTour(){
 }
 
 async function abtCopy(){
-  const txt=abtText(),ok=qT("✓ تم نسخ رابط التحميل، الصقه حيث تشاء","✓ Download link copied — paste it anywhere");
+  const txt=abtText(),ok=qT("✓ تم نسخ رابط التطبيق، الصقه حيث تشاء","✓ App link copied — paste it anywhere");
   try{await navigator.clipboard.writeText(txt);bkToast(ok);return}catch(e){}
   try{const ta=document.createElement("textarea");ta.value=txt;ta.style.cssText="position:fixed;opacity:0";document.body.appendChild(ta);ta.select();const r=document.execCommand("copy");ta.remove();if(r){bkToast(ok);return}}catch(e){}
   bkToast(qT("تعذّر النسخ","Could not copy"));
@@ -1876,7 +1877,7 @@ function render(){
     const open=now>=p.s,r=log[p.k];let cc="",badge='<span class="pt none">—</span>',sub=open?(i==cur?"الوقت الآن · اضغط للتسجيل":"اضغط للتسجيل"):"لم يحن الوقت بعد";
     if(r){const v=ptsOf(r),o=OPTS.find(x=>x[0]==r.o);badge='<span class="pt '+(v<0?"neg":"")+'">'+(v>0?"+":"")+v+'</span>';sub=OL(o,r)+SNL(r)+(r.w?" + وتر":"")+qnote(r)+(r.o=="miss"&&!r.q?" · اضغط لقضائها (+1)":"")+(r.o==="excuse"?(r.xe?qT(" · حتى "," · until ")+fd(r.xe):"")+(open?qT(" · اضغط للإلغاء"," · tap to cancel"):""):"");cc=" k c-"+(r.o=="miss"&&r.q?"qada":r.o)}
     return '<button class="p '+(i==cur?"cur":"")+(open?"":" lock")+cc+'" data-i="'+i+'"><span class="ic'+(p.k=="isha"?" nt":"")+'">'+pIcon(p.k,26)+'</span><div class="n"><b>'+p.n+'</b><small>'+sub+'</small></div><span class="t">'+fmt(p.s)+'</span>'+badge+'</button>'+(i==0?(()=>{const so=now>=p.sr,dd=dhOn(k),ex=T[1]&&now>=T[1].s,lk=!so||ex;return '<button class="p sr'+(lk?" lock":"")+(dd?" k c-m10":"")+'" data-d="1"><span class="ic">'+pIcon("sunrise",26)+'</span><div class="n"><b>الشروق</b><small>'+(dd?"تم أداء صلاة الضحى":!so?"لم يحن الوقت بعد":ex?"فات وقت صلاة الضحى":"اضغط لتسجيل صلاة الضحى (+2)")+'</small></div><span class="t">'+fmt(p.sr)+'</span>'+(dd?'<span class="pt">+2</span>':'<span class="pt none">—</span>')+'</button>'})():"")}).join("");
-  {const tp=$("tip10");if(tp)tp.innerHTML=(!VD&&NAMES.every(n=>log[n[0]]))?'<div class="tip10">'+qT("لتصحيح أي تسجيل، انقر عليه 10 مرات لتعديله","To correct any record, tap it 10 times to edit it")+'</div>':""}
+  {const tp=$("tip10");if(tp)tp.innerHTML='<div class="tip10">'+qT("لتصحيح أي تسجيل انتهى وقته أو تسجيل اليوم السابق، انقر عليه 10 مرات لتعديله","To correct a record whose time has ended, or yesterday\u2019s record, tap it 10 times to edit it")+'</div>'}
   const sc=score(VD?key(vday(now)):k);$("sc").textContent=sc;$("rg").style.strokeDashoffset=238.8*(1-Math.max(0,Math.min(1,sc/55)));try{if(VD)ringPast(sc);else ringState(sc,now,log)}catch(e){}
   const nx=T.findIndex(p=>p.s>now);
   const np=nx>=0?T[nx]:TN[0];
@@ -1920,12 +1921,53 @@ function duhaEdit(k0){
     save();closeSheet();render();
   };
 }
+/* تعديل تسجيل صلاة من اليوم السابق: نفس شاشة التعهّد والاختيارات لتصحيح اليوم الحالي بعد انتهاء الوقت */
+function pastEdit(vk,idx){
+  const p=T[idx],r=(S.log[vk]||{})[p.k]||{o:null,s:0};
+  const fem=!!(S.prof&&S.prof.gender==="f"),LST=fem?OPTSF:OPTS;
+  let sel=r.o,sn=0,sn2=0,wt=0,st=4;
+  const HD='<h2 class="hx"><span>صلاة '+p.n+' · '+qT("اليوم السابق","Yesterday")+'</span><button class="xx" id="xc" aria-label="إغلاق"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></h2>';
+  const openLog=h=>{openSheet(h);$("ov").classList.add("blur")};
+  const draw=()=>{
+    if(st==1||st==2||st==5){const w=st==2,hn=w?qT("(ركعة أو 3 ركع، آخر صلاة في اليوم)","(1 or 3 rak'ahs, the last prayer of the day)"):st==5?qT("(ركعتان بعد الفرض)","(2 rak'ahs after the obligatory prayer)"):p.k=="fajr"?qT("(ركعتان قبل الفرض)","(2 rak'ahs before the obligatory prayer)"):p.k=="dhuhr"?qT("(4 ركع قبل الفرض)","(4 rak'ahs before the obligatory prayer)"):qT("(ركعتان بعد الفرض)","(2 rak'ahs after the obligatory prayer)");openLog(HD+'<div style="font-weight:700;font-size:17px;margin:6px 0 14px;color:var(--tx)">'+(w?qT("هل صليت الوتر؟","Did you pray Witr?"):qT("هل صليت السنة؟","Did you pray the sunnah?"))+' <small style="font-weight:400;font-size:12.5px;color:var(--mut)">'+hn+'</small></div><button class="o" data-a="1"><span>'+qT("نعم","Yes")+'</span><em>'+(w?"+3":"+1")+'</em></button><button class="o" data-a="0"><span>'+qT("لا","No")+'</span></button>');return}
+    if(st==4){openLog(HD+'<div style="font-weight:700;font-size:17px;margin:6px 0 10px;color:var(--bad)">'+qT("⚠️ تنبيه وتعهّد","⚠️ Warning and pledge")+'</div><div class="toast">'+qT("انتهى وقت هذه الصلاة من اليوم السابق، وهذه النافذة مخصّصة فقط لتصحيح تسجيلٍ نسيتَه أو أخطأتَ فيه سهواً، وليست لزيادة النقاط. فاتّقِ الله ولا تسجّل إلا ما أدّيتَه فعلاً.","This prayer from yesterday has ended. This window is only for correcting a record you forgot or got wrong by mistake — not for adding points. Fear Allah and record only what you actually prayed.")+'</div><div class="toast" style="font-weight:700">'+qT("أحلف بالله العظيم أنّ الحالة التي سأختارها الآن هي الحالة الصحيحة التي أدّيتُ بها هذه الصلاة فعلاً، وأنّي نسيتُ تسجيلها كما هي سهواً.","I swear by Allah, the Almighty, that the status I am about to choose is how I truly prayed this prayer, and that I forgot to record it correctly by mistake.")+'</div><button class="btn" id="pok">'+qT("أُقِرّ وأحلف بالله على ذلك","I affirm and swear by Allah")+'</button><button class="btn g" id="pbk">'+qT("تراجع","Cancel")+'</button>');return}
+    openLog(HD+'<div class="s">'+qT("تعديل تسجيل اليوم السابق · كيف أدّيتها؟","Edit yesterday's record · how did you pray?")+'</div>'+LST.filter(o=>o[0]!="excuse").map(o=>'<button class="o c-'+o[0]+' '+(o[2]<0?"bad ":"")+(sel==o[0]?"sel":"")+'" data-o="'+o[0]+'"><span>'+o[1]+'</span><em>'+(o[2]>0?"+":"")+o[2]+'</em></button>').join("")+(r.o?'<button class="btn g" id="clr">'+qT("مسح التسجيل","Clear record")+'</button>':""))
+  };
+  const commit=()=>{
+    if(!sel)return;
+    S.log[vk]=S.log[vk]||{};
+    S.log[vk][p.k]=(sel=="qada")?{o:"qada",s:0,w:0,qt:Date.now()}:(sel=="miss")?{o:"miss",s:0,w:0}:Object.assign({o:sel,s:sn,w:p.k=="isha"?wt:0},p.k=="dhuhr"&&sn2?{s2:1}:{},fem?{f:1}:{});
+    save();closeSheet();render();
+  };
+  draw();
+  $("sheet").onclick=ev=>{
+    if(ev.target.closest("#xc")||ev.target.closest("#pbk")){closeSheet();return}
+    if(ev.target.closest("#pok")){st=0;draw();return}
+    const a=ev.target.closest("[data-a]");
+    if(a){const v=a.dataset.a=="1"?1:0;if(st==1){sn=v;if(p.k=="isha"){st=2;draw()}else if(p.k=="dhuhr"){st=5;draw()}else commit();return}if(st==5){sn2=v;commit();return}if(st==2){wt=v;commit()}return}
+    const o=ev.target.closest(".o[data-o]");
+    if(o){sel=o.dataset.o;if(sel=="qada"||sel=="miss"){commit();return}sn=0;sn2=0;wt=0;if(p.k=="asr"){commit();return}st=1;draw();return}
+    if(ev.target.id=="clr"){if(S.log[vk]){delete S.log[vk][p.k];if(!Object.keys(S.log[vk]).length)delete S.log[vk]}AMK="";save();closeSheet();render()}
+  };
+}
 /* عدّاد النقرات المتتالية على صلاة انتهى وقتها: 10 نقرات (بفارق ≤ 2 ثانية) تفتح قائمة تعديل التسجيل */
-const TAP10={i:-1,n:0,t:0};
+const TAP10={i:-1,n:0,t:0,d:""};
 $("list").addEventListener("click",e=>{
-  if(VD)return;
+  if(window.__swipeT&&Date.now()-window.__swipeT<400)return;
+  if(VD){
+    if(VD!==-1)return;
+    const vk=key(vday(new Date())),tn=Date.now();
+    const tap10=ti=>{if(TAP10.i===ti&&TAP10.d===vk&&tn-TAP10.t<=2000)TAP10.n++;else TAP10.n=1;TAP10.i=ti;TAP10.d=vk;TAP10.t=tn;return TAP10.n>=10};
+    if(e.target.closest(".p.sr")){if(!tap10(-2)){bkToast(qT("انتهى وقت صلاة الضحى، ولا يمكن تعديل تسجيلها","Duha time has ended, so its record can't be changed"),1000);return}TAP10.n=0;PLG_T=Date.now();duhaEdit(vk);return}
+    const b=e.target.closest(".p");if(!b||b.dataset.i===undefined)return;const ti=+b.dataset.i;
+    if(!tap10(ti)){bkToast(qT("انتهى وقت هذه الصلاة، ولا يمكن تعديل تسجيلها","This prayer's time has ended, so its record can't be changed"),1000);return}
+    TAP10.n=0;PLG_T=Date.now();
+    const r=(S.log[vk]||{})[NAMES[ti][0]];
+    if(r&&r.o==="excuse")excSheet(vk,ti,r);else pastEdit(vk,ti);
+    return;
+  }
   const sb=e.target.closest(".p.sr");
-  if(sb){ensure();const n=new Date(),k0=key(n);S.dh=S.dh||{};if(T[0]&&T[1]&&n>=T[0].sr&&n<T[1].s){if(S.dh[k0])delete S.dh[k0];else S.dh[k0]=1;save();render()}else if(T[1]&&n>=T[1].s){const tn=Date.now();if(TAP10.i===-2&&tn-TAP10.t<=2000)TAP10.n++;else TAP10.n=1;TAP10.i=-2;TAP10.t=tn;if(TAP10.n<10){bkToast(qT("انتهى وقت صلاة الضحى، ولا يمكن تعديل تسجيلها","Duha time has ended, so its record can't be changed"),2000);return}TAP10.n=0;PLG_T=Date.now();duhaEdit(k0)}return}
+  if(sb){ensure();const n=new Date(),k0=key(n);S.dh=S.dh||{};if(T[0]&&T[1]&&n>=T[0].sr&&n<T[1].s){if(S.dh[k0])delete S.dh[k0];else S.dh[k0]=1;save();render()}else if(T[1]&&n>=T[1].s){const tn=Date.now();if(TAP10.i===-2&&tn-TAP10.t<=2000)TAP10.n++;else TAP10.n=1;TAP10.i=-2;TAP10.t=tn;if(TAP10.n<10){bkToast(qT("انتهى وقت صلاة الضحى، ولا يمكن تعديل تسجيلها","Duha time has ended, so its record can't be changed"),1000);return}TAP10.n=0;PLG_T=Date.now();duhaEdit(k0)}return}
   const b=e.target.closest(".p");if(!b||b.dataset.i===undefined)return;const p=T[+b.dataset.i];if(new Date()<p.s)return;
   const k=key(new Date()),r=(S.log[k]||{})[p.k]||{o:null,s:0};
   if(r.o==="excuse"){excSheet(k,+b.dataset.i,r);return}
@@ -1934,7 +1976,7 @@ $("list").addEventListener("click",e=>{
     const tn=Date.now(),ti=+b.dataset.i;
     if(TAP10.i===ti&&tn-TAP10.t<=2000)TAP10.n++;else TAP10.n=1;
     TAP10.i=ti;TAP10.t=tn;
-    if(TAP10.n<10){bkToast(qT("انتهى وقت هذه الصلاة، ولا يمكن تعديل تسجيلها","This prayer's time has ended, so its record can't be changed"),2000);return}
+    if(TAP10.n<10){bkToast(qT("انتهى وقت هذه الصلاة، ولا يمكن تعديل تسجيلها","This prayer's time has ended, so its record can't be changed"),1000);return}
     TAP10.n=0;ovr=true;PLG_T=Date.now();
   }
   const lock=!ovr&&((r.o=="miss"&&!r.q)||r.o=="qada");
@@ -2204,7 +2246,7 @@ $("gear").onclick=()=>{
     const ps=ev.target.closest("[data-ps]");if(ps&&NATIVE_AD){try{NATIVE_AD.openSettings({type:ps.dataset.ps}).catch(()=>{})}catch(e){}return}
     if(id=="psr"){permFill();return}
     if(id=="upc"){updManual();return}if(id=="upd"){updDownload(updPending());return}if(ev.target.closest("#kofi")){kofiOpen();return}
-    if(ev.target.closest("#abtour")){abtTour();return}if(ev.target.closest("#abs")){abtShare();return}if(ev.target.closest("#abc")){abtCopy();return}if(ev.target.closest("#cwa")){abtOpen(conWA());return}if(ev.target.closest("#cweb")){abtOpen(CON_WEB);return}
+    if(ev.target.closest("#abtour")){abtTour();return}if(ev.target.closest("#abs")){abtShare();return}if(ev.target.closest("#abc")){abtOpen(ABT_APK);return}if(ev.target.closest("#cwa")){abtOpen(conWA());return}if(ev.target.closest("#cweb")){abtOpen(CON_WEB);return}
     if(id=="pv"||id=="pv2"||id.slice(0,3)=="pv_"){
       if(PVID==id){stopSound();if(id=="pv")closeAdhan(false);return}
       grab();
@@ -2236,7 +2278,7 @@ function pastList(now){
   return '<div class="s" style="text-align:center;margin:0">'+fd(vk)+' · '+qT("اسحب لليمين للعودة","Swipe left to go back")+'</div>'+tt.map((p,i)=>{
     const r=log[p.k];let cc="",badge='<span class="pt none">—</span>',sub=qT("لم تُسجَّل","Not logged");
     if(r){const v=ptsOf(r),o=OPTS.find(x=>x[0]==r.o);badge='<span class="pt '+(v<0?"neg":"")+'">'+(v>0?"+":"")+v+'</span>';sub=OL(o,r)+SNL(r)+(r.w?" + وتر":"")+qnote(r)+(r.o==="excuse"&&r.xe?qT(" · حتى "," · until ")+fd(r.xe):"");cc=" k c-"+(r.o=="miss"&&r.q?"qada":r.o)}
-    return '<button class="p'+cc+'" type="button"><span class="ic'+(p.k=="isha"?" nt":"")+'">'+pIcon(p.k,26)+'</span><div class="n"><b>'+p.n+'</b><small>'+sub+'</small></div><span class="t">'+fmt(p.s)+'</span>'+badge+'</button>'+(i==0?(()=>{const dd=dhOn(vk);return '<button class="p'+(dd?" k c-m10":"")+'" type="button"><span class="ic">'+pIcon("sunrise",26)+'</span><div class="n"><b>الشروق</b><small>'+(dd?"تم أداء صلاة الضحى":qT("لم تُسجَّل صلاة الضحى","Duha not logged"))+'</small></div><span class="t">'+fmt(p.sr)+'</span>'+(dd?'<span class="pt">+2</span>':'<span class="pt none">—</span>')+'</button>'})():"")}).join("");
+    return '<button class="p'+cc+'" type="button" data-i="'+i+'"><span class="ic'+(p.k=="isha"?" nt":"")+'">'+pIcon(p.k,26)+'</span><div class="n"><b>'+p.n+'</b><small>'+sub+'</small></div><span class="t">'+fmt(p.s)+'</span>'+badge+'</button>'+(i==0?(()=>{const dd=dhOn(vk);return '<button class="p sr'+(dd?" k c-m10":"")+'" type="button" data-d="1"><span class="ic">'+pIcon("sunrise",26)+'</span><div class="n"><b>الشروق</b><small>'+(dd?"تم أداء صلاة الضحى":qT("لم تُسجَّل صلاة الضحى","Duha not logged"))+'</small></div><span class="t">'+fmt(p.sr)+'</span>'+(dd?'<span class="pt">+2</span>':'<span class="pt none">—</span>')+'</button>'})():"")}).join("");
 }
 (function(){
   /* تصفّح الأيام بالسحب: اللوحة الحالية تتبع الإصبع ولوحة اليوم المجاور تظهر بجانبها (مثل معرض الصور)،
@@ -2324,6 +2366,7 @@ function pastList(now){
     const n=performance.now();if(lt&&n>lt)vx=.75*vx+.25*((x-lx)/(n-lt));lx=x;lt=n;
   }
   function fin(nav){
+    window.__swipeT=Date.now();
     xClear();
     if(nb){nb.remove();nb=null}
     L.style.transition="";L.style.transform="";L.style.height="";L.style.willChange="";L.style.position="";APP.style.overflowX="";
