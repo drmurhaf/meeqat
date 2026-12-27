@@ -2602,7 +2602,7 @@ jobs:
           s=s.replace('android {',sign,1)
           s=re.sub(r'(buildTypes\s*\{\s*release\s*\{)',r'\1\n            signingConfig signingConfigs.release',s,count=1)
           s=re.sub(r'versionCode\s*=?\s*\d+','versionCode = ${{ github.run_number }}',s,count=1)
-          s=re.sub(r'versionName\s*=?\s*"[^"]*"','versionName = "1.0.%d"'%(${{ github.run_number }}-82),s,count=1)
+          s=re.sub(r'versionName\s*=?\s*"[^"]*"','versionName = "1.0.%d"'%(${{ github.run_number }}-122),s,count=1)
           open(p,'w').write(s)
           PY
       - name: Build release APK + AAB (same version for GitHub and Google Play)
@@ -2626,7 +2626,7 @@ jobs:
           TAG: v${{ github.run_number }}
           INPUT_NOTES: ${{ github.event.inputs.notes }}
         run: |
-          VER="1.0.$(( ${TAG#v} - 82 ))"
+          VER="1.0.$(( ${TAG#v} - 122 ))"
           cp android/app/build/outputs/apk/release/app-release.apk "meeqat-$VER.apk"
           cp android/app/build/outputs/apk/release/app-release.apk "meeqat.apk"
           cp android/app/build/outputs/bundle/release/app-release.aab "meeqat-$VER.aab"          
