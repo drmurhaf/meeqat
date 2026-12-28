@@ -2,5 +2,7 @@
   "id": "4",
   "ar": "تم اضافة الاذكار والمسبحة وامكانية حفظ الي بيانات التطبيق محليا",
   "en": "Dhikr and  masbaha have been added, with the option to auto-save application data locally.",
-  "until": "31-12-2026"
+  "until": "31-12-2026",
+  "playCode": 128,
+  "playAt": "2026-12-29T01:25:00+04:00"
 }
