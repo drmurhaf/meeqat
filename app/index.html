@@ -157,10 +157,6 @@ html[dir=rtl] .qbtn .qch{transform:rotate(135deg)}
 .hero .hq:active{transform:scale(.9)}
 .vb{margin:18px 4px 4px;text-align:center;font-size:11.5px;color:var(--mut);direction:ltr;unicode-bidi:plaintext}
 .shl{display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}
-.bkg{display:flex;gap:6px}
-.bkb{font:inherit;font-size:12.5px;font-weight:700;line-height:1;padding:8px 10px;border-radius:12px;background:var(--soft);color:var(--ac);border:1px solid var(--line);cursor:pointer;white-space:nowrap;transition:transform .12s,background .2s}
-.bkb:hover{background:var(--card)}
-.bkb:active{transform:scale(.94)}
 .bkt{position:fixed;z-index:80;left:50%;bottom:96px;transform:translate(-50%,16px);max-width:86vw;text-align:center;background:#0b5d49;color:#fff;font-weight:700;font-size:14px;padding:11px 18px;border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
 .bkt.on{opacity:1;transform:translate(-50%,0)}
 .pvb{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:9px;transition:background .25s,color .25s,box-shadow .25s}
@@ -239,8 +235,6 @@ header{padding:4px 0}
 .gt{position:absolute;z-index:6;top:calc(100% + 2px);inset-inline-end:0;white-space:nowrap;font-size:11.5px;font-weight:700;color:var(--deep);background:var(--gold);border:1px solid var(--ac2);padding:5px 10px;border-radius:10px;line-height:1.2;pointer-events:none;opacity:0;visibility:hidden;animation:gtf 4s ease 1.6s forwards}
 .gt::before{content:"";position:absolute;top:-5px;inset-inline-end:19px;width:8px;height:8px;background:var(--gold);border-top:1px solid var(--ac2);border-left:1px solid var(--ac2);transform:rotate(45deg);border-radius:2px 0 0 0}
 @keyframes gtf{0%{opacity:0;visibility:visible;transform:translateY(-4px)}12%{opacity:1;transform:none}85%{opacity:1;transform:none}100%{opacity:0;visibility:hidden;transform:translateY(-4px)}}
-/* رسالة «يتوفر تحديث جديد»: تبقى ظاهرة بلا اختفاء تلقائي ما دام هناك تحديث غير مثبّت */
-.gt.pin{animation:none!important;opacity:1;visibility:visible;transform:none}
 /* رسالة عامة من المطوّر (announce.json): تبقى ظاهرة حتى يفتح المستخدم الإعدادات، وتسمح بعدة أسطر */
 .gt.apin{animation:none!important;opacity:1;visibility:visible;transform:none;white-space:normal;width:max-content;max-width:min(260px,70vw);line-height:1.5}
 
@@ -263,8 +257,6 @@ header{padding:4px 0}
 .hero .l .cd{margin-right:10px;font-size:13px}
 
 /* التحديثات (GitHub Releases) */
-.gw .udot{position:absolute;top:-3px;inset-inline-end:-3px;width:14px;height:14px;border-radius:50%;background:#ef4444;border:2px solid var(--bg);display:none;pointer-events:none;z-index:7}
-.gw .udot.on{display:block}
 /* نافذة «ما الجديد» */
 .wn{position:fixed;inset:0;z-index:75;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:18px;opacity:0;transition:opacity .25s}
 .wn.on{opacity:1}
@@ -507,7 +499,7 @@ const FIRST_RUN={mode:"auto",method:"om",asr:"std",mAuto:true,tf:"auto",theme:"a
 try{const x=JSON.parse(localStorage.getItem("salat")||"null");if(x)S=Object.assign(S,x);else S=Object.assign(S,FIRST_RUN)}catch(e){}
 /* ترحيل: كانت نغمة واحدة مشتركة لتنبيهات عدم التسجيل، وأصبح لكل تنبيه نغمته المستقلة */
 const psndMig=o=>{["A20","A60","E10"].forEach(K=>{if(o["snd"+K]===undefined){o["snd"+K]=o.sndPost||"soft";o["snd"+K+"Name"]=o.sndPostName||""}})};psndMig(S);
-let SAVE_WARN=0;const save=()=>{try{localStorage.setItem("salat",JSON.stringify(S))}catch(e){const n=Date.now();if(n-SAVE_WARN>60000){SAVE_WARN=n;try{bkToast(document.documentElement.lang==="en"?"⚠️ Could not save your data on this device — storage may be full":"⚠️ تعذّر حفظ بياناتك على الجهاز، قد تكون المساحة ممتلئة",6000)}catch(_){}}}};
+let SAVE_WARN=0;const save=()=>{try{localStorage.setItem("salat",JSON.stringify(S));try{window.__bkSync&&window.__bkSync()}catch(e){}}catch(e){const n=Date.now();if(n-SAVE_WARN>60000){SAVE_WARN=n;try{bkToast(document.documentElement.lang==="en"?"⚠️ Could not save your data on this device — storage may be full":"⚠️ تعذّر حفظ بياناتك على الجهاز، قد تكون المساحة ممتلئة",6000)}catch(_){}}}};
 const pOn=k=>!(S.pm&&S.pm[k]===false);
 const LANG_EN=S.lang==="en",LOCALE=LANG_EN?"en-US":"ar-u-nu-latn";
 if(LANG_EN){document.documentElement.lang="en";document.documentElement.dir="ltr";document.title="Miqat"}
@@ -760,6 +752,9 @@ const ptsOf=r=>{if(r.f){const o=OPTSF.find(x=>x[0]==r.o);return (r.o=="miss"&&r.
 const SNL=r=>r.s2?(r.s?" + سنة قبلية وبعدية":" + سنة بعدية"):(r.s?" + سنة":"");
 const OL=(o,r)=>r&&r.f?((OPTSF.find(x=>x[0]==r.o)||[0,""])[1]+(r.o=="m10"&&r.l?" (متأخرة)":"")):o?(o[0]=="m5"&&r&&r.l?"متأخراً: "+o[1]:o[1]):"";
 const DUHA_PTS=2,dhOn=k=>!!(S.dh&&S.dh[k]);
+/* مجموع النقاط الكلي المتراكم منذ البداية: مجموع score لكل يوم مسجّل (اتحاد مفاتيح السجل والضحى)، بنفس قواعد النقاط الحالية دون أي تغيير */
+const totalPts=()=>{const ks=new Set([...Object.keys(S.log||{}),...Object.keys(S.dh||{})]);let s=0;ks.forEach(k=>s+=score(k));return s};
+const fmtPts=n=>Number(n||0).toLocaleString(LOCALE);
 
 let HS="",HN="",DS=-1;const prevK=k=>NAMES[(NAMES.findIndex(n=>n[0]==k)+4)%5][0];
 function heroScene(k){
@@ -855,7 +850,7 @@ function nativeSchedule(){
   try{NATIVE_AD.schedule({items:trObj(items)}).then(r=>{NAT=!!(r&&r.scheduled>0&&r.exact)}).catch(()=>{NAT=false})}catch(e){NAT=false}
 }
 /* رقم نسخة الصفحة ورقم بناء التطبيق (للتأكد مما هو مثبّت) */
-const PAGE_BUILD="web4 (1.0.4)";
+const PAGE_BUILD="web5 (1.0.6)";
 /* الاسم الظاهر للإصدار: أُعيد الترقيم من البناء 123 = 1.0.1 (قبله 122 = 1.0.40؛ الرقم الداخلي يبقى كما هو لمقارنة التحديثات) */
 const VNAME=c=>{c=Number(c);return c>122?"1.0."+(c-122):c>82?"1.0."+(c-82):"#"+c};
 async function verFill(){
@@ -865,7 +860,7 @@ async function verFill(){
   const e2=document.getElementById("vb");if(e2)e2.textContent=qT("نسخة الصفحة ","Page ")+PAGE_BUILD+n;
 }
 /* ===== التحديثات عبر GitHub Releases (مجاني، بدون سيرفر) ===== */
-const UPD_REPO="drmurhaf/meeqat",UPD_KEY="salat_upd",UPD_EVERY=12*36e5;
+const UPD_REPO="drmurhaf/meeqat",UPD_KEY="salat_upd",UPD_EVERY=12*36e5,UPD_GATE_URL="https://raw.githubusercontent.com/"+UPD_REPO+"/meeqat-website/announce.json",UPD_GATE_EVERY=18e5,UPD_PLAY_DELAY=18e5;
 let UPD=(()=>{try{const x=JSON.parse(localStorage.getItem(UPD_KEY)||"null");return x&&typeof x==="object"?x:{}}catch(e){return{}}})();
 const updSave=()=>{try{localStorage.setItem(UPD_KEY,JSON.stringify(UPD))}catch(e){}};
 const updEsc=x=>String(x==null?"":x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -877,8 +872,36 @@ async function updCur(){
   try{const r=await NATIVE_AD.getInfo();const c=Number(r&&r.code);if(c>0)UCUR=c;UPLAY=!!(r&&r.installer==="com.android.vending")}catch(e){}
   return UCUR;
 }
-/* الإصدار الأحدث المعروف والأعلى من المثبّت (من آخر فحص ناجح) */
-function updPending(){return(UCUR!=null&&UPD.rel&&UPD.rel.code>UCUR)?UPD.rel:null}
+/* الإصدار الأحدث المعروف من GitHub والأعلى من المثبّت (من آخر فحص ناجح) */
+function updKnown(){return(UCUR!=null&&UPD.rel&&UPD.rel.code>UCUR)?UPD.rel:null}
+/* بوابة Play: لا يكفي وجود الإصدار على GitHub لمستخدم Play؛ يجب أن يعلن announce.json أن Play نشر هذا الرقم، وأن تمر مهلة انتشار آمنة بعد وقت النشر. غياب البوابة أو فشل جلبها = إغلاق آمن (لا شريط ولا إشعار)، بينما مستخدم APK المباشر يرى التحديث فور توفره على GitHub. */
+function updGateOpen(rel){
+  if(!UPLAY)return true;
+  const code=Number(UPD.playCode),at=Date.parse(UPD.playAt||"");
+  return !!(rel&&code>0&&rel.code<=code&&at&&Date.now()>=at+UPD_PLAY_DELAY);
+}
+function updPending(){const rel=updKnown();return updGateOpen(rel)?rel:null}
+function updGateApply(j){
+  if(!j||typeof j!=="object")return false;
+  const code=parseInt(j.playCode,10),at=Date.parse(j.playAt||"");
+  if(!(code>0)||!at)return false;
+  UPD.playCode=code;UPD.playAt=new Date(at).toISOString();UPD.gateChk=Date.now();updSave();return true;
+}
+async function updGateFetch(){
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),10000);
+  try{
+    const r=await fetch(UPD_GATE_URL+"?t="+Math.floor(Date.now()/3e5),{signal:ctl.signal,cache:"no-store"});
+    if(!r.ok)throw new Error("http "+r.status);
+    return updGateApply(await r.json());
+  }finally{clearTimeout(t)}
+}
+async function updGateAuto(force){
+  if(!UPLAY)return;
+  const now=Date.now();
+  if(force||!UPD.gateChk||UPD.gateChk>now||now-UPD.gateChk>=UPD_GATE_EVERY){
+    try{await updGateFetch()}catch(e){/* إبقاء آخر بوابة معروفة؛ وإن لم توجد تبقى مغلقة */}
+  }
+}
 async function updFetch(){
   const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),10000);
   try{
@@ -891,13 +914,7 @@ async function updFetch(){
     return{code,tag:String(j.tag_name),notes:String(j.body||"").trim().slice(0,4000),url:a.browser_download_url,size:a.size||0};
   }finally{clearTimeout(t)}
 }
-function updDot(){
-  const g=document.querySelector(".gw");if(!g)return;
-  let d=document.getElementById("udot");
-  if(!d){d=document.createElement("i");d.id="udot";d.className="udot";g.appendChild(d)}
-  d.classList.toggle("on",!!updPending());
-  updHomePaint();
-}
+function updDot(){updHomePaint()}
 /* شريط «توجد نسخة جديدة» في الشاشة الرئيسية بطريقة أموالي: بطاقة ذهبية وزر «تحديث» يفتح الإعدادات على قسم التحديثات */
 function updHomePaint(){
   const el=document.getElementById("upbarhome");if(!el)return;
@@ -911,19 +928,6 @@ function updDownload(rel){
   if(UPLAY){abtOpen(ABT_URL);return}
   const u=rel&&rel.url;if(!u)return;
   try{window.open(u,"_blank")}catch(e){try{location.href=u}catch(e2){}}
-}
-/* التنبيه: نفس فقاعة الإعدادات تحت أيقونة الترس، ويظهر نصّه بدلاً من نصها عند وجود تحديث */
-let UBUBT=0;
-function updBubble(){
-  const rel=updPending(),g=document.getElementById("gt");if(!g)return;
-  if(!rel){
-    /* لم يعد هناك تحديث معلّق: أزل التثبيت وأعد نص الفقاعة الأصلي مخفياً */
-    if(g.classList.contains("pin")){g.classList.remove("pin");g.style.animation="none";if(g.dataset.t0!==undefined)g.textContent=g.dataset.t0}
-    return;
-  }
-  if(!g.classList.contains("pin"))g.dataset.t0=g.textContent;
-  g.textContent=qT("⬆ يتوفر تحديث جديد · افتح الإعدادات","⬆ New update available · open Settings");
-  g.classList.add("pin");
 }
 /* إشعار في شريط التنبيهات: مرة واحدة لكل إصدار جديد (يستخدم showNotification الموجودة أصلاً في الإضافة) */
 function updNotify(){
@@ -942,7 +946,8 @@ async function updAuto(force){
     if(force||!UPD.chk||UPD.chk>now||now-UPD.chk>=UPD_EVERY){
       try{const rel=await updFetch();UPD.chk=Date.now();UPD.rel=rel.code>cur?rel:null;updSave()}catch(e){}
     }
-    updDot();updBubble();updNotify();
+    await updGateAuto(force);
+    updDot();updNotify();
   }catch(e){}finally{UAUTO=false}
 }
 /* فحص يدوي من الإعدادات */
@@ -954,14 +959,25 @@ async function updManual(){
   try{
     const rel=await updFetch();
     UPD.chk=Date.now();UPD.rel=rel.code>cur?rel:null;updSave();
-    USTAT=UPD.rel?"new":"ok";
+    await updGateAuto(true);
+    USTAT=updPending()?"new":(updKnown()?"playwait":"ok");
   }catch(e){if(UPLAY){USTAT="play";updPaint();abtOpen(ABT_URL);return}USTAT="err"}
   updDot();updPaint();
+}
+/* «ما الجديد في النسخة الحالية»: نص مدمج في التطبيق يظهر تحت «الإصدار الحالي» في بطاقة التحديثات.
+   عند كل إصدار جديد حدّث CUR_NEWS هنا (عربي وإنجليزي) ليصف إضافات ذلك الإصدار. */
+const CUR_NEWS={
+ar:["🗄️ بطاقة «البيانات» في الإعدادات: حفظ واستيراد النسخة الاحتياطية، وحفظ تلقائي يومي الساعة 2 فجراً في مجلد تختاره من هاتفك","⭐ مجموع نقاطك الكلي ظاهر في بطاقة الحساب الشخصي من الخارج والداخل","🔔 تنبيه التحديث لا يظهر لمستخدمي Google Play إلا بعد توفر النسخة فعلياً على المتجر، وأُزيلت فقاعة التحديث القديمة وبقي شريط التحديث في الرئيسية","📱 رابط التنزيل المباشر (APK) أُضيف إلى رسالة مشاركة التطبيق لأجهزة أندرويد التي لا تدعم Google Play","✨ قسم «ما الجديد في النسخة الحالية» في بطاقة التحديثات"],
+en:["🗄️ A “Data” card in Settings: save and import your backup, plus a daily auto backup at 2:00 AM into a folder you choose on your phone","⭐ Your total points now show on the Personal account card, outside and inside","🔔 The update notice for Google Play users appears only once the version is actually available on the store; the old update bubble is gone and the home update bar remains","📱 A direct APK download link was added to the app share message for Android devices without Google Play","✨ A “What's new in this version” section in the Updates card"]};
+function curNewsBody(){
+  const items=(LANG_EN?CUR_NEWS.en:CUR_NEWS.ar)||[];
+  if(!items.length)return"";
+  return '<div class="upn" style="display:block;margin:4px 0 12px"><b>✨ '+qT("ما الجديد في النسخة الحالية","What's new in this version")+'</b><ul style="margin:6px 0 0;padding-inline-start:18px;line-height:1.9;font-size:13.5px">'+items.map(x=>'<li>'+updEsc(x)+'</li>').join("")+'</ul></div>';
 }
 /* قسم «التحديثات» في الإعدادات */
 function updSum(){return updPending()?qT("⬆ يتوفر تحديث جديد","⬆ Update available"):qT("الإصدار الحالي: ","Current version: ")+(UCUR!=null?VNAME(UCUR):"—")}
 function updBody(){
-  return '<div class="row"><label>'+qT("الإصدار الحالي","Current version")+'</label><b id="upcur" dir="ltr">—</b></div>'+
+  return '<div class="row"><label>'+qT("الإصدار الحالي","Current version")+'</label><b id="upcur" dir="ltr">—</b></div>'+curNewsBody()+
     '<div class="toast" id="upst"></div><div class="upn" id="upn" style="display:none"></div>'+
     '<div class="two" style="margin-bottom:14px"><button class="btn g" id="upc" type="button">'+qT("التحقق من تحديث","Check for update")+'</button><button class="btn" id="upd" type="button" style="display:none">'+qT("تنزيل","Download")+'</button></div>';
 }
@@ -973,6 +989,7 @@ function updPaint(){
   let msg="";
   if(USTAT=="busy")msg=qT("جارٍ التحقق من التحديثات…","Checking for updates…");
   else if(rel)msg=qT("⬆ يتوفر إصدار أحدث: ","⬆ A newer version is available: ")+VNAME(rel.code)+(rel.size?" · "+(rel.size/1048576).toFixed(1)+" MB":"");
+  else if(USTAT=="playwait")msg=qT("لا يوجد تحديث متاح على Google Play حالياً","No update is available on Google Play yet");
   else if(USTAT=="play")msg=qT("التحديثات تتم عبر Google Play","Updates are handled by Google Play");
   else if(USTAT=="err")msg=qT("تعذّر التحقق، تأكد من اتصالك بالإنترنت","Couldn't check; check your internet connection");
   else if(USTAT=="ok")msg=qT("✓ أنت على آخر إصدار","✓ You're on the latest version");
@@ -1000,7 +1017,6 @@ function annBubble(){
     if(g.classList.contains("apin")){g.classList.remove("apin");g.style.animation="none";if(g.dataset.a0!==undefined)g.textContent=g.dataset.a0}
     return;
   }
-  if(g.classList.contains("pin"))return; /* تنبيه «يتوفر تحديث» له الأولوية */
   if(!g.classList.contains("apin"))g.dataset.a0=g.textContent;
   g.textContent=a.text;g.classList.add("apin");
 }
@@ -1025,13 +1041,14 @@ ANN.chk=now;
 annSave();
 try{
 const j=await annFetch();
+try{updGateApply(j)}catch(e){}
 const ok=j.id!=null&&String(j.id)!==""&&(j.ar||j.en);
 ANN.msg=ok?{id:String(j.id).slice(0,40),ar:String(j.ar||"").slice(0,160),en:String(j.en||"").slice(0,160),until:/^\d{4}-\d{2}-\d{2}$/.test(String(j.until||""))?String(j.until):""}:null;
 ANN.chk=Date.now();
 annSave();
 }catch(e){}
 }
-annBubble();
+annBubble();try{updDot();updNotify()}catch(e){}
 }catch(e){}finally{ANNB=false}
 }
 /* ===== نافذة «ما الجديد»: تظهر مرة واحدة عند أول تشغيل بعد التثبيت أو بعد التحديث لإصدار جديد، وتعرض نفس ملاحظات الإصدار المكتوبة في GitHub Releases ===== */
@@ -1107,16 +1124,16 @@ function kofiOpen(){try{window.open(KOFI_URL,"_blank")}catch(e){try{location.hre
 const ABT_URL="https://play.google.com/store/apps/details?id=com.murhaf.meeqat";
 const ABT_WEB="https://drmurhaf.github.io/meeqat/app/";
 const ABT_APK="https://github.com/"+UPD_REPO+"/releases/latest/download/meeqat.apk";
-function abtText(){return qT("🕌 ميقات... صلاتك أولويتك.\nهل ترغب في المحافظة على صلواتك في وقتها، وتحفيز أبنائك على الالتزام بها؟ 🤍\nميقات متوفر لأندرويد، ونسخة ويب للآيفون وبقية الأجهزة، مجاني بالكامل وبدون أي إعلانات، يساعدك على تتبّع صلواتك الخمس بأسلوب عصري وتفاعلي، مع نظام نقاط يشجّعك على المواظبة.\n✨ أبرز الميزات:\n🕐 مواقيت الصلاة حسب موقعك، مع الأذان والتنبيهات.\n📿 تسجيل الصلوات بنظام نقاط حسب طريقة أدائها.\n⏰ تذكير بالصلوات غير المسجّلة وتتبع الفوائت.\n🏆 إنجازات وتقارير يومية وأسبوعية وشهرية قابلة للمشاركة.\n🌙 العربية والإنجليزية، والتاريخ الهجري، وخيارات خاصة للأخوات.\n👨‍👩‍👧 مناسب لجميع أفراد الأسرة، للصغار والكبار.\n📱 حمّل ميقات لأندرويد (Google Play):\n","🕌 Meeqat... your prayer is your priority.\nWould you like to keep your prayers on time and motivate your children to stay committed to them? 🤍\nMeeqat is available for Android, with a web version for iPhone and other devices, completely free and ad-free, that helps you track your five daily prayers in a modern, interactive way, with a points system that encourages consistency.\n✨ Key features:\n🕐 Prayer times based on your location, with adhan and alerts.\n📿 Log your prayers with points based on how you performed them.\n⏰ Reminders for unlogged prayers and tracking of missed ones.\n🏆 Achievements and shareable daily, weekly and monthly reports.\n🌙 Arabic and English, Hijri date, and special options for sisters.\n👨‍👩‍👧 Suitable for the whole family, young and old.\n📱 Download Meeqat for Android:\n")+ABT_URL+qT("\n🍎 وللآيفون (نسخة ويب تعمل من المتصفح):\n","\n🍎 For iPhone (web version in the browser):\n")+ABT_WEB}
+function abtText(){return qT("🕌 ميقات... صلاتك أولويتك.\nهل ترغب في المحافظة على صلواتك في وقتها، وتحفيز أبنائك على الالتزام بها؟ 🤍\nميقات تطبيق مجاني بالكامل وبدون أي إعلانات، يساعدك على تتبّع صلواتك الخمس بأسلوب عصري وتفاعلي، مع نظام نقاط يشجّعك على المواظبة.\n✨ أبرز الميزات:\n🕐 مواقيت الصلاة حسب موقعك، مع الأذان والتنبيهات.\n📿 تسجيل الصلوات بنظام نقاط حسب طريقة أدائها.\n⏰ تذكير بالصلوات غير المسجّلة وتتبع الفوائت.\n🏆 إنجازات وتقارير يومية وأسبوعية وشهرية قابلة للمشاركة.\n🌙 العربية والإنجليزية، والتاريخ الهجري، وخيارات خاصة للأخوات.\n👨‍👩‍👧 مناسب لجميع أفراد الأسرة، للصغار والكبار.\n📱 حمّل ميقات لأندرويد (Google Play):\n","🕌 Meeqat... your prayer is your priority.\nWould you like to keep your prayers on time and motivate your children to stay committed to them? 🤍\nMeeqat is a completely free app and ad-free, that helps you track your five daily prayers in a modern, interactive way, with a points system that encourages consistency.\n✨ Key features:\n🕐 Prayer times based on your location, with adhan and alerts.\n📿 Log your prayers with points based on how you performed them.\n⏰ Reminders for unlogged prayers and tracking of missed ones.\n🏆 Achievements and shareable daily, weekly and monthly reports.\n🌙 Arabic and English, Hijri date, and special options for sisters.\n👨‍👩‍👧 Suitable for the whole family, young and old.\n📱 Download Meeqat for Android (Google Play):\n")+ABT_URL+qT("\n📱 ولأجهزة أندرويد التي لا تدعم Google Play، تنزيل مباشر (APK):\n","\n📱 For Android devices without Google Play, direct download (APK):\n")+ABT_APK+qT("\n🍎 وللآيفون (نسخة ويب تعمل من المتصفح):\n","\n🍎 For iPhone (web version in the browser):\n")+ABT_WEB}
 function abtBody(){
   const lg=document.querySelector(".brand .logo"),src=lg&&lg.getAttribute("src")||"";
   const lv=UPD.rel&&UPD.rel.code?'<div class="toast" style="margin-top:0">'+qT("آخر نسخة منشورة: ","Latest published version: ")+'<b dir="ltr">'+VNAME(UPD.rel.code)+'</b></div>':"";
   return '<div class="abh">'+(src?'<img src="'+src+'" alt="">':"")+'<div><b>'+qT("ميقات","Meeqat")+'</b><small>'+qT("مواقيت الصلاة وتعقّب الصلوات","Prayer times & prayer tracking")+'</small></div></div>'+
-    '<div class="kfn">'+qT("ميقات يساعدك على المحافظة على صلاتك: مواقيت دقيقة حسب موقعك وطريقة الحساب المعتمدة في بلدك، أذان وتنبيهات قبل الوقت وبعده، تسجيل الصلوات بالنقاط مع تقارير يومية وأسبوعية وشهرية، بوصلة القبلة. هاي نسخة الويب: بتشتغل من المتصفح وبتتثبّت على الشاشة الرئيسية، والأذان التلقائي بشاشة كاملة ميزة نسخة أندرويد. مجاني وبدون إعلانات، وبياناتك محفوظة على جهازك.","Meeqat helps you keep up your prayers: accurate times for your location and your country's calculation method, adhan and reminders before and after each prayer, prayer logging with points and daily, weekly and monthly reports, a Qibla compass. This is the web version: it runs in the browser and installs to the home screen; the automatic full-screen adhan is an Android-version feature. Free, ad-free, and your data stays on your device.")+'</div>'+lv+
+    '<div class="kfn">'+qT("ميقات يساعدك على المحافظة على صلاتك: مواقيت دقيقة حسب موقعك وطريقة الحساب المعتمدة في بلدك، أذان وتنبيهات قبل الوقت وبعده، تسجيل الصلوات بالنقاط مع تقارير يومية وأسبوعية وشهرية، بوصلة القبلة، وودجت للشاشة الرئيسية. مجاني وبدون إعلانات، وبياناتك محفوظة على جهازك.","Meeqat helps you keep up your prayers: accurate times for your location and your country's calculation method, adhan and reminders before and after each prayer, prayer logging with points and daily, weekly and monthly reports, a Qibla compass, and home-screen widgets. Free, ad-free, and your data stays on your device.")+'</div>'+lv+
     '<button class="btn abtour" id="abtour" type="button">✨ '+qT("جولة تعريفية بميقات","Take a tour of Meeqat")+'</button>'+
     '<button class="btn" id="abs" type="button">📤 '+qT("مشاركة التطبيق","Share the app")+'</button>'+
     '<div class="two"><button class="btn g" id="abc" type="button" style="margin-top:8px">⬇️ '+qT("تحميل مباشر apk","Direct APK download")+'</button><button class="btn g" id="abi" type="button" style="margin-top:8px">🍎 '+qT("نسخة الآيفون (ويب)","iPhone version (web)")+'</button></div>'+
-    '<div class="toast">'+qT("المشاركة برابط Google Play وتضم نسخة الويب للآيفون، والتحميل المباشر ينزّل آخر نسخة APK. لتثبيت نسخة الويب على آيفون: افتحها بـSafari ← مشاركة ← إضافة إلى الشاشة الرئيسية.","Sharing uses the Google Play link and includes the web version for iPhone; direct download fetches the latest APK. To install the web version on iPhone: open it in Safari, then Share, then Add to Home Screen.")+'</div>';
+    '<div class="toast">'+qT("المشاركة بروابط Google Play والتنزيل المباشر (APK) لأجهزة أندرويد التي لا تدعم Google Play ونسخة الآيفون (ويب). لتثبيت نسخة الويب على آيفون: افتحها بـSafari ← مشاركة ← إضافة إلى الشاشة الرئيسية.","Sharing includes Google Play, the direct APK download for Android devices without Google Play, and the iPhone web version. To install the web version on iPhone: open it in Safari, then Share, then Add to Home Screen.")+'</div>';
 }
 function abtOpen(u){try{window.open(u,"_blank")}catch(e){try{location.href=u}catch(e2){}}}
 /* ===== جولة تعريفية بميقات: سلايدات تُفتح من بطاقة «معلومات ومشاركة ميقات» (روابط واتساب والموقع أزرار فقط) ===== */
@@ -1234,7 +1251,48 @@ async function abtShare(){
   try{if(navigator.share){await navigator.share({title:qT("ميقات","Meeqat"),text:abtText()});return}}catch(e){if(e&&e.name==="AbortError")return}
   abtCopy();
 }
-/* ===== نسخة احتياطية محلية: حفظ واستيراد ===== */
+/* ===== بطاقة «البيانات»: نسخة احتياطية محلية وحفظ تلقائي يومي (بطريقة أموالي) =====
+   الحفظ التلقائي أندرويد فقط: يختار المستخدم مجلداً بمنتقي مجلدات النظام، وتُحفظ نسخة
+   meeqat-backup-YYYY-MM-DD.json كل يوم الساعة 2 فجراً (BackupReceiver في الجانب الأصلي،
+   يُعاد جدولته بعد إعادة التشغيل). على الويب/PWA تختفي صفوف الحفظ التلقائي ويبقى الحفظ/الاستيراد. */
+let BK_AUTO={on:false,folder:"",loaded:false};
+const bkAutoAvail=()=>!!(NATIVE_AD&&typeof NATIVE_AD.autoBackupState==="function"&&typeof NATIVE_AD.pickBackupFolder==="function");
+function bkAutoPaint(){
+  const on=document.getElementById("bkon"),off=document.getElementById("bkoff"),fn=document.getElementById("bkfname");
+  if(on)on.classList.toggle("on",!!BK_AUTO.on);
+  if(off)off.classList.toggle("on",!BK_AUTO.on);
+  if(fn)fn.textContent=BK_AUTO.folder||"";
+  const hd=document.querySelector('[data-c="data"] small');if(hd)hd.textContent=bkDataSum();
+}
+async function bkAutoRefresh(){
+  if(!bkAutoAvail())return BK_AUTO;
+  try{const r=await NATIVE_AD.autoBackupState();if(r){BK_AUTO={on:!!r.on,folder:String(r.folder||""),loaded:true}}}catch(e){}
+  bkAutoPaint();return BK_AUTO;
+}
+/* مرآة البيانات للجانب الأصلي كما في أموالي: كل حفظ يحدّث ملف النسخة الذي يكتبه الحفظ التلقائي فجراً */
+let BK_SYNC_T=0;
+function bkSyncNow(){if(NATIVE_AD&&typeof NATIVE_AD.setBackupData==="function"){try{const r=NATIVE_AD.setBackupData({data:JSON.stringify(S)});if(r&&r.catch)r.catch(()=>{})}catch(e){}}}
+window.__bkSync=()=>{clearTimeout(BK_SYNC_T);BK_SYNC_T=setTimeout(bkSyncNow,800)};
+bkSyncNow();
+function bkDataSum(){
+  if(bkAutoAvail()&&BK_AUTO.loaded)return BK_AUTO.on?qT("حفظ تلقائي يومي مفعّل","Daily auto backup on")+(BK_AUTO.folder?" · "+BK_AUTO.folder:""):qT("حفظ تلقائي يومي موقف","Daily auto backup off");
+  return qT("نسخة احتياطية واستعادة","Backup & restore");
+}
+function bkDataBody(d){
+  const W='style="width:min(170px,52vw);flex:none;margin:0"';
+  let h="";
+  if(bkAutoAvail()){
+    h+='<div class="row"><label>'+qT("حفظ تلقائي يومي","Daily auto backup")+'</label><div class="seg" '+W+'><button type="button" id="bkon" class="'+(BK_AUTO.on?"on":"")+'">'+qT("مفعّل","On")+'</button><button type="button" id="bkoff" class="'+(BK_AUTO.on?"":"on")+'">'+qT("موقف","Off")+'</button></div></div>'+
+    '<div class="row"><label>'+qT("مجلد الحفظ","Backup folder")+' <small id="bkfname" style="color:var(--mut);font-weight:400">'+updEsc(BK_AUTO.folder)+'</small></label><button class="btn g" '+W+' id="bkfolder" type="button">'+qT("اختيار مجلد","Choose folder")+'</button></div>'+
+    '<div class="toast" style="margin-top:0">'+qT("نسخة احتياطية محلية تنحفظ آلياً كل يوم الساعة 2 ليلاً بتوقيت الهاتف في المجلد المختار.","A local backup saved automatically every day at 2:00 AM phone time in the chosen folder.")+'</div>';
+    if(!BK_AUTO.loaded)setTimeout(bkAutoRefresh,0);
+  }
+  h+='<div class="row"><label>'+qT("نسخة احتياطية كاملة من بياناتك","Full backup of your data")+'</label><button class="btn g" '+W+' id="bkx" type="button">'+qT("حفظ نسخة","Save backup")+'</button></div>'+
+  '<div class="row"><label>'+qT("استعادة من نسخة احتياطية","Restore from a backup")+'</label><button class="btn g" '+W+' id="bki" type="button">'+qT("استيراد","Import")+'</button></div>'+
+  (d._rc?'<div class="toast" style="color:var(--bad);font-weight:700">⚠️ سيتم حذف كل سجل الصلوات نهائياً. للتأكيد اكتب كلمة «حذف» ثم اضغط تأكيد.</div><input id="rsw" type="text" autocomplete="off" placeholder="اكتب: حذف" style="margin-top:8px"><div class="two" style="margin-top:8px"><button class="btn dng cf" id="rst2" style="margin-top:0;opacity:.45" disabled>تأكيد الحذف</button><button class="btn g" id="rsx" style="margin-top:0">إلغاء</button></div>':'<button class="btn dng" id="rst" style="margin-top:8px">🗑 حذف وتصفير سجل الصلوات السابقة</button>')+
+  '<div class="toast">يحذف كل ما سجّلته من الصلوات السابقة والفائتة والنقاط ليبدأ العدّ من الصفر. إعداداتك لا تتغيّر، ولا يمكن التراجع.</div>';
+  return h;
+}
 function bkToast(msg,ms){
   let t=document.getElementById("bkt");if(!t){t=document.createElement("div");t.id="bkt";t.className="bkt";document.body.appendChild(t)}
   t.textContent=msg;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),ms||3800);
@@ -2342,8 +2400,10 @@ $("gear").onclick=()=>{
   const todayStr_=()=>{const n=new Date();return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0")};
   const profCard=()=>{
     const f=d.prof||{};
-    const sm=(f.name?esc_(f.name):"أضف بياناتك")+(f.gsync?" · مزامنة Google":"");
+    const tp=totalPts(),tpTxt=fmtPts(tp);
+    const sm=(f.name?esc_(f.name):"أضف بياناتك")+" · ⭐ "+tpTxt+" "+qT("نقطة","points")+(f.gsync?" · مزامنة Google":"");
     return card("prof","👤","الحساب الشخصي",sm,
+      '<div class="row" style="margin:2px 0 12px;padding:12px 14px;border-radius:16px;background:var(--soft);border:1px solid var(--line)"><label style="font-weight:700">⭐ '+qT("مجموع النقاط الكلي","Total points")+'</label><b style="font-size:24px;color:var(--ac);font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate">'+tpTxt+'</b></div>'+
       '<div class="row"><label>الاسم</label></div><input id="pf_n" type="text" autocomplete="name" maxlength="40" placeholder="اسمك" value="'+esc_(f.name)+'">'+
       '<div class="row"><label>الجنس</label></div><select id="pf_g"><option value="m"'+(f.gender=="f"?"":" selected")+'>ذكر</option><option value="f"'+(f.gender=="f"?" selected":"")+'>أنثى</option></select>'+
       '<div class="row"><label>تاريخ الميلاد</label></div><input id="pf_b" type="date" min="1900-01-01" max="'+todayStr_()+'" style="text-align:start" value="'+esc_(f.birth)+'">'+
@@ -2368,7 +2428,7 @@ $("gear").onclick=()=>{
   };
   const draw=()=>{
     const sc0=document.querySelector(".fs-b"),top=sc0?sc0.scrollTop:0;
-    openSheet('<div class="fs-h"><div class="fs-in"><div class="shd"><div class="shl"><h2>الإعدادات</h2><div class="bkg"><button class="bkb" id="bkx" type="button" title="'+qT("حفظ نسخة احتياطية محلية من بياناتك","Save a local backup of your data")+'">💾 '+qT("حفظ","Save")+'</button><button class="bkb" id="bki" type="button" title="'+qT("استيراد نسخة محفوظة","Import a saved backup")+'">📥 '+qT("استيراد","Import")+'</button></div></div><button class="cls" id="cl" aria-label="إغلاق">✕</button></div><div class="s" style="margin:0 0 4px">الموقع وطريقة الحساب والتنبيهات</div></div></div>'+
+    openSheet('<div class="fs-h"><div class="fs-in"><div class="shd"><div class="shl"><h2>الإعدادات</h2></div><button class="cls" id="cl" aria-label="إغلاق">✕</button></div><div class="s" style="margin:0 0 4px">الموقع وطريقة الحساب والتنبيهات</div></div></div>'+
     '<div class="fs-b"><div class="fs-in">'+
     profCard()+
     card("loc","📍","الموقع وحساب الأوقات",(d.mode=="auto"?"تلقائي":"يدوي")+" · "+d.city,'<div class="row"><label>تحديد الموقع تلقائياً</label><button class="sw '+(d.mode=="auto"?"on":"")+'" id="am"></button></div>'+
@@ -2386,7 +2446,7 @@ $("gear").onclick=()=>{
     (NATIVE_AD?card("upd","⬆️",qT("التحديثات","Updates"),updSum(),updBody()):"")+
     card("abt","ℹ️",qT("معلومات ومشاركة ميقات","Meeqat info & sharing"),qT("التعريف بالتطبيق ومشاركة آخر نسخة","About the app & share the latest version"),abtBody())+
     card("con","💬",qT("تواصل معنا","Contact us"),qT("واتساب والموقع التعريفي","WhatsApp & website"),conBody())+
-    '<div class="sec">البيانات</div>'+(d._rc?'<div class="toast" style="color:var(--bad);font-weight:700">⚠️ سيتم حذف كل سجل الصلوات نهائياً. للتأكيد اكتب كلمة «حذف» ثم اضغط تأكيد.</div><input id="rsw" type="text" autocomplete="off" placeholder="اكتب: حذف" style="margin-top:8px"><div class="two" style="margin-top:8px"><button class="btn dng cf" id="rst2" style="margin-top:0;opacity:.45" disabled>تأكيد الحذف</button><button class="btn g" id="rsx" style="margin-top:0">إلغاء</button></div>':'<button class="btn dng" id="rst" style="margin-top:0">🗑 حذف وتصفير سجل الصلوات السابقة</button>')+'<div class="toast">يحذف كل ما سجّلته من الصلوات السابقة والفائتة والنقاط ليبدأ العدّ من الصفر. إعداداتك لا تتغيّر، ولا يمكن التراجع.</div>'+
+    card("data","🗄️",qT("البيانات","Data"),bkDataSum(),bkDataBody(d))+
     '<div class="vb" id="vb"></div></div></div><div class="fs-f"><div class="fs-in"><button class="btn" id="sv">حفظ التغييرات</button></div></div>');
     $("sheet").classList.add("full");$("ov").classList.add("full");
     const sc1=document.querySelector(".fs-b");if(sc1)sc1.scrollTop=top;
@@ -2402,6 +2462,8 @@ $("gear").onclick=()=>{
     const id=ev.target.id;
     if(ev.target.closest("#bkx")){bkExport();return}
     if(ev.target.closest("#bki")){bkImport();return}
+    if(id==="bkon"||id==="bkoff"){grab();const on=id==="bkon";bkSyncNow();try{await NATIVE_AD.setAutoBackup({on})}catch(e){}await bkAutoRefresh();if(on&&!BK_AUTO.folder&&bkAutoAvail()){try{await NATIVE_AD.pickBackupFolder()}catch(e){}await bkAutoRefresh()}draw();return}
+    if(id==="bkfolder"){grab();try{const r=await NATIVE_AD.pickBackupFolder();await bkAutoRefresh();draw();if(r&&r.picked)bkToast(qT("✓ تم اختيار مجلد الحفظ","✓ Backup folder chosen"))}catch(e){bkToast(qT("تعذّر اختيار المجلد","Could not choose the folder"))}return}
     const hd=ev.target.closest(".cd-h");if(hd){const k=hd.dataset.c;d.open=Object.assign({},d.open);d.open[k]=!d.open[k];hd.parentElement.classList.toggle("open",!!d.open[k]);return}
     const ps=ev.target.closest("[data-ps]");if(ps&&NATIVE_AD){try{NATIVE_AD.openSettings({type:ps.dataset.ps}).catch(()=>{})}catch(e){}return}
     if(id=="psr"){permFill();return}
@@ -2591,7 +2653,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){try{ensur
 if(NATIVE_AD)setInterval(()=>{try{NATIVE_AD.state().then(st=>{const w=document.getElementById("aw"),open=!!(w&&w.classList.contains("on"));
   if(st&&st.playing){if(!open&&st.key!==NDIS){const p=T.find(x=>x.k===st.key);if(p)showAdhan(p,S.snd,true)}}
   else{NDIS="";if(open&&NATWIN)closeAdhan(false)}}).catch(()=>{})}catch(e){}},1000);
-if(NATIVE_AD)pullWidgetTr();if(NATIVE_AD)updCur().then(()=>{const e=document.getElementById("splv");if(e&&UCUR>82){e.textContent="V"+VNAME(UCUR);e.classList.add("on")}}).catch(()=>{});setTimeout(()=>{const p=document.getElementById("spl");if(p){p.classList.add("off");setTimeout(()=>p.remove(),700)}},1100);if(NATIVE_AD)setTimeout(()=>{try{ensureNotifPerm()}catch(e){}},2500);if(NATIVE_AD){updCur().then(()=>{updDot();updBubble()}).catch(()=>{});setTimeout(()=>{try{updAuto(true)}catch(e){}},1200);setTimeout(()=>{try{wnAuto()}catch(e){}},2300);document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(()=>{try{updAuto()}catch(e){}},1500)})}render();if(S.notif)showUb();setInterval(tick,1000);document.addEventListener("click",()=>{try{ac().resume()}catch(e){}});
+if(NATIVE_AD)pullWidgetTr();if(NATIVE_AD)updCur().then(()=>{const e=document.getElementById("splv");if(e&&UCUR>82){e.textContent="V"+VNAME(UCUR);e.classList.add("on")}}).catch(()=>{});setTimeout(()=>{const p=document.getElementById("spl");if(p){p.classList.add("off");setTimeout(()=>p.remove(),700)}},1100);if(NATIVE_AD)setTimeout(()=>{try{ensureNotifPerm()}catch(e){}},2500);if(NATIVE_AD){updCur().then(()=>{updDot()}).catch(()=>{});setTimeout(()=>{try{updAuto(true)}catch(e){}},1200);setTimeout(()=>{try{wnAuto()}catch(e){}},2300);document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(()=>{try{updAuto()}catch(e){}},1500)})}render();if(S.notif)showUb();setInterval(tick,1000);document.addEventListener("click",()=>{try{ac().resume()}catch(e){}});
 if(S.mode=="auto"&&navigator.geolocation){try{navigator.geolocation.getCurrentPosition(p=>{S.lat=p.coords.latitude;S.lng=p.coords.longitude;S.city="موقعي الحالي";save();TD="";render();locName(S.lat,S.lng).then(n=>{S.locName=n;if(S.mAuto){const df=ccDefaults(LOC_CC);if(df){S.method=df.method;S.asr=df.asr}}save();TD="";render()})},()=>{},{timeout:8000})}catch(e){}}
 /* رسالة المطوّر العامة: فحص بعد الإقلاع وعند العودة للتطبيق، وإغلاقها عند فتح الإعدادات */
 setTimeout(()=>{try{annAuto(true)}catch(e){}},2600);document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(()=>{try{annAuto()}catch(e){}},1900)});{const _ag=document.getElementById("gear");if(_ag)_ag.addEventListener("click",()=>{try{annDismiss()}catch(e){}})}
