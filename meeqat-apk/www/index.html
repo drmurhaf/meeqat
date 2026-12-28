@@ -415,6 +415,47 @@ html[lang=en] .rsl-c b{font-size:clamp(13px,3.9vw,19px)} /* كلمات إنجل�
 .tsb .stybtn .sw i{width:16px;height:16px;border-radius:50%;display:block;margin-inline-start:-5px;box-shadow:inset -3px -3px 5px rgba(0,0,0,.35),inset 3px 3px 4px rgba(255,255,255,.45)}
 .tsb .stybtn .sw i:first-child{margin-inline-start:0}
 .tsb .cd{text-align:start;margin:10px 0 4px}.tsb .cd-h{padding:12px 14px}.tsb .cd-ic{width:36px;height:36px;font-size:17px}
+
+/* إصلاح تجاوز العرض على الشاشات الصغيرة/الخط الكبير: لا عنصر يدفع الصفحة أفقياً */
+html,body{overflow-x:hidden;max-width:100%}
+.app{width:100%;min-width:0}
+header{gap:8px;min-width:0}
+.brand{flex:1 1 auto;min-width:0}
+.hst{flex:0 1 auto;min-width:0}
+.hc{min-width:0}
+.hero{min-width:0;overflow:hidden}
+.hero .l{flex:1 1 auto;min-width:0}
+.hero .l b,.hero .l .cd{white-space:normal;overflow-wrap:anywhere}
+.ring{width:min(92px,26vw);height:auto;aspect-ratio:1}
+.ring svg{width:100%;height:100%;display:block}
+.list,.card,.adhrow{min-width:0;max-width:100%}
+.p{min-width:0}
+.p .n{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.p .t{flex:none}
+.pt{flex:none;min-width:0}
+.adhrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.adhb{min-width:0;max-width:100%}
+.adhb>span:first-child{flex:none}
+.adhb>span:last-child{min-width:0;overflow-wrap:anywhere;line-height:1.35}
+.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.two .btn{min-width:0;overflow-wrap:anywhere}
+/* شريط النسخة الجديدة في الرئيسية (بطريقة أموالي) */
+.upbarhome{display:none;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;margin:0 0 12px;background:rgba(224,165,38,.18);border:1px solid #e0a526;border-radius:18px;font-size:12.5px;min-width:0}
+.upbarhome.on{display:flex}
+.upbarhome span{min-width:0;overflow-wrap:anywhere}
+.upbarhome button{flex:none;background:#e0a526;color:#231a02;border:0;border-radius:12px;padding:5px 14px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+@media (max-width:420px){
+  .app{padding:12px 12px 36px}
+  .brand{gap:8px}.brand .logo{width:42px;height:42px}
+  .brand h1{font-size:19px}.brand small{max-width:34vw}
+  .hst{gap:4px;margin-inline-end:4px}.hc{padding:3px 6px}.hc b{font-size:14px}
+  .ib.gb{width:44px;height:44px}
+  .hero{padding:16px 14px;gap:8px}
+  .p{padding:12px;gap:9px}.p .ic{width:38px;height:38px;font-size:20px}
+  .adhrow{gap:8px}.adhb{gap:8px;padding:12px 10px;font-size:14.5px}
+  .adhb>span:first-child{font-size:22px!important}
+  .adhb small{font-size:11.5px}
+}
 </style>
 </head>
 <body>
@@ -425,6 +466,7 @@ html[lang=en] .rsl-c b{font-size:clamp(13px,3.9vw,19px)} /* كلمات إنجل�
     <div class="hst" id="stt"></div>
     <div class="gw"><button class="ib gb" id="gear" aria-label="الإعدادات"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button><span class="gt" id="gt">اضغط لتحديد الموقع والتنبيهات</span></div>
   </header>
+  <div class="upbarhome" id="upbarhome"></div>
   <section class="hero">
     <div class="cp" id="cp" hidden><span id="cpt"></span><span class="ce" id="cpe"></span></div>
     <div class="l"><small id="nl">الصلاة القادمة</small><b id="nn">—</b><div class="cd" id="cd">--:--:--</div></div>
@@ -833,7 +875,7 @@ async function updCur(){
   return UCUR;
 }
 /* الإصدار الأحدث المعروف والأعلى من المثبّت (من آخر فحص ناجح) */
-function updPending(){return(!UPLAY&&UCUR!=null&&UPD.rel&&UPD.rel.code>UCUR)?UPD.rel:null}
+function updPending(){return(UCUR!=null&&UPD.rel&&UPD.rel.code>UCUR)?UPD.rel:null}
 async function updFetch(){
   const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),10000);
   try{
@@ -851,8 +893,19 @@ function updDot(){
   let d=document.getElementById("udot");
   if(!d){d=document.createElement("i");d.id="udot";d.className="udot";g.appendChild(d)}
   d.classList.toggle("on",!!updPending());
+  updHomePaint();
+}
+/* شريط «توجد نسخة جديدة» في الشاشة الرئيسية بطريقة أموالي: بطاقة ذهبية وزر «تحديث» يفتح الإعدادات على قسم التحديثات */
+function updHomePaint(){
+  const el=document.getElementById("upbarhome");if(!el)return;
+  const rel=updPending();
+  if(!rel){el.className="upbarhome";el.innerHTML="";return}
+  el.className="upbarhome on";
+  el.innerHTML='<span>🔄 '+qT("توجد نسخة جديدة:","A new version is available:")+' <b dir="ltr">'+updEsc(VNAME(rel.code))+'</b></span><button type="button" id="upbarb">'+qT("تحديث","Update")+'</button>';
+  const b=document.getElementById("upbarb");if(b)b.onclick=()=>{const g=document.getElementById("gear");if(g)g.click()};
 }
 function updDownload(rel){
+  if(UPLAY){abtOpen(ABT_URL);return}
   const u=rel&&rel.url;if(!u)return;
   try{window.open(u,"_blank")}catch(e){try{location.href=u}catch(e2){}}
 }
@@ -880,7 +933,7 @@ function updNotify(){
 async function updAuto(force){
   if(UAUTO||!NATIVE_AD)return;UAUTO=true;
   try{
-    const cur=await updCur();if(cur==null||UPLAY)return;
+    const cur=await updCur();if(cur==null)return;
     if(UPD.rel&&UPD.rel.code<=cur){UPD.rel=null;updSave()}
     const now=Date.now();
     if(force||!UPD.chk||UPD.chk>now||now-UPD.chk>=UPD_EVERY){
@@ -895,12 +948,11 @@ async function updManual(){
   USTAT="busy";updPaint();
   const cur=await updCur();
   if(cur==null){USTAT="err";updPaint();return}
-  if(UPLAY){USTAT="play";updPaint();try{window.open("https://play.google.com/store/apps/details?id=com.murhaf.meeqat","_blank")}catch(e){}return}
   try{
     const rel=await updFetch();
     UPD.chk=Date.now();UPD.rel=rel.code>cur?rel:null;updSave();
     USTAT=UPD.rel?"new":"ok";
-  }catch(e){USTAT="err"}
+  }catch(e){if(UPLAY){USTAT="play";updPaint();abtOpen(ABT_URL);return}USTAT="err"}
   updDot();updPaint();
 }
 /* قسم «التحديثات» في الإعدادات */
@@ -922,8 +974,8 @@ function updPaint(){
   else if(USTAT=="err")msg=qT("تعذّر التحقق، تأكد من اتصالك بالإنترنت","Couldn't check; check your internet connection");
   else if(USTAT=="ok")msg=qT("✓ أنت على آخر إصدار","✓ You're on the latest version");
   if(st){st.textContent=msg;st.style.color=rel?"var(--ac)":"";st.style.fontWeight=rel?"700":""}
-  if(n){if(rel&&rel.notes){n.textContent=rel.notes;n.style.display="block"}else n.style.display="none"}
-  if(bd){bd.style.display=rel?"":"none";if(bd.parentElement)bd.parentElement.style.gridTemplateColumns=rel?"":"1fr"}
+  if(n){if(rel&&rel.notes){n.innerHTML='<b>✨ '+qT("ما الجديد","What's new")+' · <span dir="ltr">'+updEsc(VNAME(rel.code))+'</span></b><div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px">'+updEsc(rel.notes)+'</div>';n.style.display="block"}else n.style.display="none"}
+  if(bd){bd.textContent=UPLAY?qT("تحديث من Google Play","Update on Google Play"):qT("تنزيل","Download");bd.style.display=rel?"":"none";if(bd.parentElement)bd.parentElement.style.gridTemplateColumns=rel?"":"1fr"}
   if(bc){bc.disabled=USTAT=="busy";bc.style.opacity=USTAT=="busy"?".6":""}
 }
 /* ===== رسالة عامة من المطوّر: تُقرأ من announce.json (فرع meeqat-website، لا يشغّل بناء التطبيق) وتظهر في فقاعة الترس حتى يفتح المستخدم الإعدادات ===== */
@@ -1050,8 +1102,9 @@ function kofiOpen(){try{window.open(KOFI_URL,"_blank")}catch(e){try{location.hre
 /* ===== بطاقة «عن ميقات»: التعريف بالتطبيق ومشاركة رابط آخر نسخة ===== */
 /* رابط المشاركة: صفحة التطبيق على Google Play؛ وزر التحميل المباشر يحوّل دائماً إلى ملف meeqat.apk في آخر Release (يرفعه build-apk.yml مع كل إصدار) */
 const ABT_URL="https://play.google.com/store/apps/details?id=com.murhaf.meeqat";
+const ABT_WEB="https://drmurhaf.github.io/meeqat/app/";
 const ABT_APK="https://github.com/"+UPD_REPO+"/releases/latest/download/meeqat.apk";
-function abtText(){return qT("🕌 ميقات... صلاتك أولويتك.\nهل ترغب في المحافظة على صلواتك في وقتها، وتحفيز أبنائك على الالتزام بها؟ 🤍\nميقات تطبيق خاص بأجهزة أندرويد فقط، مجاني بالكامل وبدون أي إعلانات، يساعدك على تتبّع صلواتك الخمس بأسلوب عصري وتفاعلي، مع نظام نقاط يشجّعك على المواظبة.\n✨ أبرز الميزات:\n🕐 مواقيت الصلاة حسب موقعك، مع الأذان والتنبيهات.\n📿 تسجيل الصلوات بنظام نقاط حسب طريقة أدائها.\n⏰ تذكير بالصلوات غير المسجّلة وتتبع الفوائت.\n🏆 إنجازات وتقارير يومية وأسبوعية وشهرية قابلة للمشاركة.\n🌙 العربية والإنجليزية، والتاريخ الهجري، وخيارات خاصة للأخوات.\n👨‍👩‍👧 مناسب لجميع أفراد الأسرة، للصغار والكبار.\n📱 حمّل ميقات لأندرويد :\n","🕌 Meeqat... your prayer is your priority.\nWould you like to keep your prayers on time and motivate your children to stay committed to them? 🤍\nMeeqat is an Android-only app, completely free and ad-free, that helps you track your five daily prayers in a modern, interactive way, with a points system that encourages consistency.\n✨ Key features:\n🕐 Prayer times based on your location, with adhan and alerts.\n📿 Log your prayers with points based on how you performed them.\n⏰ Reminders for unlogged prayers and tracking of missed ones.\n🏆 Achievements and shareable daily, weekly and monthly reports.\n🌙 Arabic and English, Hijri date, and special options for sisters.\n👨‍👩‍👧 Suitable for the whole family, young and old.\n📱 Download Meeqat for Android:\n")+ABT_URL}
+function abtText(){return qT("🕌 ميقات... صلاتك أولويتك.\nهل ترغب في المحافظة على صلواتك في وقتها، وتحفيز أبنائك على الالتزام بها؟ 🤍\nميقات تطبيق مجاني بالكامل وبدون أي إعلانات، يساعدك على تتبّع صلواتك الخمس بأسلوب عصري وتفاعلي، مع نظام نقاط يشجّعك على المواظبة.\n✨ أبرز الميزات:\n🕐 مواقيت الصلاة حسب موقعك، مع الأذان والتنبيهات.\n📿 تسجيل الصلوات بنظام نقاط حسب طريقة أدائها.\n⏰ تذكير بالصلوات غير المسجّلة وتتبع الفوائت.\n🏆 إنجازات وتقارير يومية وأسبوعية وشهرية قابلة للمشاركة.\n🌙 العربية والإنجليزية، والتاريخ الهجري، وخيارات خاصة للأخوات.\n👨‍👩‍👧 مناسب لجميع أفراد الأسرة، للصغار والكبار.\n📱 حمّل ميقات لأندرويد (Google Play):\n","🕌 Meeqat... your prayer is your priority.\nWould you like to keep your prayers on time and motivate your children to stay committed to them? 🤍\nMeeqat is a completely free app and ad-free, that helps you track your five daily prayers in a modern, interactive way, with a points system that encourages consistency.\n✨ Key features:\n🕐 Prayer times based on your location, with adhan and alerts.\n📿 Log your prayers with points based on how you performed them.\n⏰ Reminders for unlogged prayers and tracking of missed ones.\n🏆 Achievements and shareable daily, weekly and monthly reports.\n🌙 Arabic and English, Hijri date, and special options for sisters.\n👨‍👩‍👧 Suitable for the whole family, young and old.\n📱 Download Meeqat for Android:\n")+ABT_URL+qT("\n🍎 وللآيفون (نسخة ويب تعمل من المتصفح):\n","\n🍎 For iPhone (web version in the browser):\n")+ABT_WEB}
 function abtBody(){
   const lg=document.querySelector(".brand .logo"),src=lg&&lg.getAttribute("src")||"";
   const lv=UPD.rel&&UPD.rel.code?'<div class="toast" style="margin-top:0">'+qT("آخر نسخة منشورة: ","Latest published version: ")+'<b dir="ltr">'+VNAME(UPD.rel.code)+'</b></div>':"";
@@ -1059,8 +1112,8 @@ function abtBody(){
     '<div class="kfn">'+qT("ميقات يساعدك على المحافظة على صلاتك: مواقيت دقيقة حسب موقعك وطريقة الحساب المعتمدة في بلدك، أذان وتنبيهات قبل الوقت وبعده، تسجيل الصلوات بالنقاط مع تقارير يومية وأسبوعية وشهرية، بوصلة القبلة، وودجت للشاشة الرئيسية. مجاني وبدون إعلانات، وبياناتك محفوظة على جهازك.","Meeqat helps you keep up your prayers: accurate times for your location and your country's calculation method, adhan and reminders before and after each prayer, prayer logging with points and daily, weekly and monthly reports, a Qibla compass, and home-screen widgets. Free, ad-free, and your data stays on your device.")+'</div>'+lv+
     '<button class="btn abtour" id="abtour" type="button">✨ '+qT("جولة تعريفية بميقات","Take a tour of Meeqat")+'</button>'+
     '<button class="btn" id="abs" type="button">📤 '+qT("مشاركة التطبيق","Share the app")+'</button>'+
-    '<button class="btn g" id="abc" type="button">⬇️ '+qT("تحميل مباشر apk","Direct APK download")+'</button>'+
-    '<div class="toast">'+qT("المشاركة برابط Google Play، والتحميل المباشر ينزّل آخر نسخة APK منشورة.","Sharing uses the Google Play link; direct download fetches the latest published APK.")+'</div>';
+    '<div class="two"><button class="btn g" id="abc" type="button" style="margin-top:8px">⬇️ '+qT("تحميل مباشر apk","Direct APK download")+'</button><button class="btn g" id="abi" type="button" style="margin-top:8px">🍎 '+qT("نسخة الآيفون (ويب)","iPhone version (web)")+'</button></div>'+
+    '<div class="toast">'+qT("المشاركة برابطي Google Play ونسخة الآيفون (ويب)، والتحميل المباشر ينزّل آخر نسخة APK منشورة.","Sharing includes the Google Play and iPhone web links; direct download fetches the latest published APK.")+'</div>';
 }
 function abtOpen(u){try{window.open(u,"_blank")}catch(e){try{location.href=u}catch(e2){}}}
 /* ===== جولة تعريفية بميقات: سلايدات تُفتح من بطاقة «معلومات ومشاركة ميقات» (روابط واتساب والموقع أزرار فقط) ===== */
@@ -1070,13 +1123,14 @@ const TOUR=[
   {ic:"🔔",t:["أذان يصلك أينما كنت","An adhan that reaches you anywhere"],b:[["أصوات الأذان: الحرم المكي، القطامي، العفاسي، عبدالباسط، حلب، أو ملفك الخاص","Adhan voices: Makkah Haram, Al-Qatami, Al-Afasy, Abdul Basit, Aleppo, or your own file"],["يصلك والتطبيق مغلق وعلى شاشة القفل","Reaches you even when the app is closed and on the lock screen"],["مستوى الصوت والتفعيل لكل صلاة على حدة","Volume and on/off for each prayer separately"],["اقلب جوالك على وجهه ليتوقف الصوت","Flip your phone face-down to silence it"]]},
   {ic:"⏰",t:["تذكيرات تعينك ولا تزعجك","Reminders that help, not annoy"],b:[["قبل الصلاة بـ 5 إلى 20 دقيقة لتستعد","5 to 20 minutes before the prayer, so you can get ready"],["إن لم تسجّل صلاتك: بعد 20 دقيقة، وبعد ساعة، وقبل خروج الوقت بـ 10 دقائق","If you haven't logged it: after 20 minutes, after an hour, and 10 minutes before the time ends"],["الصلوات الفائتة: إشعار لطيف كل 6 ساعات، تفعّله أو توقفه من الإعدادات","Missed prayers: a gentle notice every 6 hours — turn it on or off in Settings"],["لكل تنبيه نغمته ومستوى صوته","Each alert has its own tone and volume"]]},
   {ic:"✅",t:["سجّل صلاتك بضغطة","Log your prayer in one tap"],pt:[["جماعة في المسجد","In congregation at the mosque","+10"],["جماعة في البيت أو العمل، أو منفرداً في المسجد","Congregation at home/work, or alone at the mosque","+5"],["منفرداً على وقتها","Alone, on time","+3"],["منفرداً متأخراً","Alone, late","+2"],["قضاء","Made up (qada)","+1"]]},
-  {ic:"📿",t:["أذكار بعد الصلاة والمسبحة","Adhkar after prayer & tasbih"],b:[["أذكار ما بعد الصلاة مكتوبة بعدّادات لمس، تظهر بعد تسجيل صلاتك (ويمكن إيقافها من الإعدادات)","Written post-prayer adhkar with tap counters, shown after you log your prayer (can be turned off in Settings)"],["مسبحة بشكل حقيقي من زر «المسبحة» في الشاشة الرئيسية، بأهداف 33 و100 و200 و500 و1000 أو بلا هدف","A realistic tasbih from the «Tasbih» button on the home screen, with goals of 33, 100, 200, 500, 1000 or no goal"],["أخطأت في تسجيل صلاة انتهى وقتها أو نسيته؟ انقر على تسجيلها 10 مرات متتالية لتصحيحه بعد إقرار وتعهّد، وكذلك صلاة الضحى بعد فوات وقتها من بطاقة الشروق، وتسجيلات اليوم السابق بالسحب لعرضه ثم النقر عليها 10 مرات","Logged a prayer wrongly or forgot it after its time ended? Tap its record 10 times in a row to correct it after a pledge — and Duha from the sunrise card after its time ends too, and yesterday\u2019s records by swiping to that day and tapping them 10 times"]]},
+  {ic:"🤲",t:["أذكار بعد الصلاة","Adhkar after prayer"],b:[["أذكار ما بعد الصلاة مكتوبة بعدّادات لمس، من زر «أذكار بعد الصلاة» في الشاشة الرئيسية","Written post-prayer adhkar with tap counters, from the «Adhkar after prayer» button on the home screen"],["بعد تسجيل صلاتك يسألك التطبيق: هل تريد قراءة الأذكار؟ ويمكن إيقاف السؤال من الإعدادات","After logging your prayer the app asks: would you like to read the adhkar? The prompt can be turned off in Settings"],["تقدّمك محفوظ: إن أغلقت الأذكار وعدت إليها لنفس الصلاة وجدت عدّاداتك كما تركتها","Your progress is saved: close the adhkar and return for the same prayer to find your counters as you left them"],["أخطأت في تسجيل صلاة انتهى وقتها أو نسيته؟ انقر على تسجيلها 10 مرات متتالية لتصحيحه بعد إقرار وتعهّد، وكذلك صلاة الضحى بعد فوات وقتها من بطاقة الشروق، وتسجيلات اليوم السابق بالسحب لعرضه ثم النقر عليها 10 مرات","Logged a prayer wrongly or forgot it after its time ended? Tap its record 10 times in a row to correct it after a pledge — and Duha from the sunrise card after its time ends too, and yesterday\u2019s records by swiping to that day and tapping them 10 times"]]},
+  {ic:"📿",t:["مسبحة بشكل حقيقي","A realistic tasbih"],b:[["مسبحة بحبات على خيط وشرّابة، من زر «المسبحة» في الشاشة الرئيسية، تنقرها للعدّ مع اهتزاز خفيف","Beads on a string with a tassel, from the «Tasbih» button on the home screen — tap to count with a gentle vibration"],["أهداف: 33 و100 و200 و500 و1000 أو بلا هدف، مع تنبيه عند بلوغ الهدف","Goals of 33, 100, 200, 500, 1000 or no goal, with an alert when you reach your goal"],["ستة أشكال حقيقية بلونين: زمردي ذهبي، كهرماني، عقيق أسود، فيروزي، خشبي، ولؤلؤي — واختيارك محفوظ","Six realistic two-colour styles: emerald-gold, amber, black onyx, turquoise, wooden and pearl — your choice is saved"]]},
   {ic:"🤍",t:["لا تضيع منك صلاة","Never lose a prayer"],b:[["إن مرّ وقت الصلاة دون تسجيل، يسجّلها التطبيق فائتة تلقائياً حتى لا تُنسى","If a prayer's time passes unlogged, it's recorded as missed so it isn't forgotten"],["تقضي الفوائت من بطاقة «الصلوات الفائتة»، وتختار ما قضيته دفعة واحدة","Make up missed prayers from the «Missed prayers» card, selecting several at once"],["للأخوات: خيار «عذر شرعي» يوقف المحاسبة طوال فترة العذر، ويمكن إلغاؤه في أي وقت","For sisters: a «Valid excuse» option pauses tracking during the excuse period and can be cancelled anytime"]]},
   {ic:"🌟",t:["يوم تفخر به","A day to be proud of"],b:[["عند اكتمال صلواتك تتحول حلقة النقاط إلى دائرة مضيئة بمستويات وألقاب مثل «يوم رائع»","When your prayers are complete, the points ring turns into a glowing circle with levels and titles like «Wonderful day»"],["تقرير اليوم بصورة جميلة تشاركها مع من تحب","A beautiful daily report image you can share with loved ones"],["تقارير أسبوعية وشهرية: منحنى لتقدّمك، وتقدير، ومقارنة بالفترة السابقة","Weekly and monthly reports: a progress curve, a rating, and a comparison with the previous period"],["تتصفح أيامك السابقة بالسحب","Browse previous days by swiping"]]},
   {ic:"🧭",t:["أدوات تلازمك","Tools that stay with you"],b:[["بوصلة القبلة من الشاشة الرئيسية","A Qibla compass right from the home screen"],["ودجتان للشاشة الرئيسية: الصلاة القادمة مع العدّاد، ومواقيت اليوم كلها، بشفافية تضبطها بنفسك","Two home-screen widgets: the next prayer with a countdown, and all of today's times, with adjustable transparency"],["مشاهد متغيرة تعبّر عن وقت كل صلاة","Changing scenes that reflect each prayer time"]]},
   {ic:"🎨",t:["يشبهك، وبياناتك معك","Made for you, and your data stays yours"],b:[["عربي وإنجليزي، وضع فاتح وداكن أو تلقائي، وتقويم ميلادي أو هجري","Arabic and English, light, dark or automatic mode, Gregorian or Hijri calendar"],["سجل صلواتك محفوظ على جوالك","Your prayer log is stored on your phone"],["نسخة احتياطية تحفظها كملف وتستعيدها وقت ما تشاء","A backup you save as a file and restore whenever you like"],["تحديثات تصلك مع إشعار ونافذة «ما الجديد»","Updates arrive with a notification and a «What's new» window"]]},
   {ic:"🌱",t:["ميقات يكبر معك","Meeqat grows with you"],s:["تحديثات وأفكار جديدة دائماً بانتظارك","New updates and ideas are always waiting for you"],p:["إن خطرت لك فكرة أو ميزة تتمنى وجودها، أو عندك ملاحظة تجعل التطبيق أفضل، فنحن نسمعك ونرحّب بها.","If you have an idea or a feature you wish for, or a note that would make the app better, we'd love to hear it."],btn:[["wa","💬","تواصل معنا عبر واتساب","Contact us on WhatsApp",1],["web","🌐","زيارة موقع ميقات","Visit the Meeqat website",0]]},
-  {ic:"🕋",t:["ابدأ اليوم","Start today"],p:["فعّل التنبيهات وسجّل أول صلاة. وإن أعجبك ميقات فشاركه مع أهلك وأصحابك، فالدال على الخير كفاعله 🤍","Turn on the alerts and log your first prayer. If you like Meeqat, share it with family and friends — whoever guides to good earns the like reward 🤍"],btn:[["share","📤","مشاركة التطبيق","Share the app",1]]}
+  {ic:"🕋",t:["ابدأ اليوم","Start today"],p:["فعّل التنبيهات وسجّل أول صلاة. وإن أعجبك ميقات فشاركه مع أهلك وأصحابك، فالدال على الخير كفاعله 🤍","Turn on the alerts and log your first prayer. If you like Meeqat, share it with family and friends — whoever guides to good earns the like reward 🤍"],btn:[["share","📤","مشاركة التطبيق","Share the app",1],["ios","🍎","نسخة الآيفون (ويب)","iPhone version (web)",0],["apk","⬇️","تحميل مباشر apk","Direct APK download",0]]}
 ];
 let TOURK=null;
 function abtTour(){
@@ -1129,7 +1183,7 @@ function abtTour(){
     if(t.closest("#trn")){go(idx+1);return}
     const g=t.closest(".tr-d");if(g){go(+g.dataset.g);return}
     const b=t.closest(".tr-b");
-    if(b){const a=b.dataset.a;if(a=="wa")abtOpen(conWA());else if(a=="web")abtOpen(CON_WEB);else if(a=="share")abtShare()}
+    if(b){const a=b.dataset.a;if(a=="wa")abtOpen(conWA());else if(a=="web")abtOpen(CON_WEB);else if(a=="share")abtShare();else if(a=="ios")abtOpen(ABT_WEB);else if(a=="apk")abtOpen(ABT_APK)}
   });
   /* السحب بالإصبع أو الماوس: الاتجاه يتبع لغة الواجهة (في العربية السحب نحو اليمين = التالي) */
   vp.addEventListener("pointerdown",e=>{if(e.pointerType=="mouse"&&e.button!==0)return;drag={x:e.clientX,y:e.clientY,id:e.pointerId,on:false}});
@@ -2246,7 +2300,7 @@ $("gear").onclick=()=>{
     const ps=ev.target.closest("[data-ps]");if(ps&&NATIVE_AD){try{NATIVE_AD.openSettings({type:ps.dataset.ps}).catch(()=>{})}catch(e){}return}
     if(id=="psr"){permFill();return}
     if(id=="upc"){updManual();return}if(id=="upd"){updDownload(updPending());return}if(ev.target.closest("#kofi")){kofiOpen();return}
-    if(ev.target.closest("#abtour")){abtTour();return}if(ev.target.closest("#abs")){abtShare();return}if(ev.target.closest("#abc")){abtOpen(ABT_APK);return}if(ev.target.closest("#cwa")){abtOpen(conWA());return}if(ev.target.closest("#cweb")){abtOpen(CON_WEB);return}
+    if(ev.target.closest("#abtour")){abtTour();return}if(ev.target.closest("#abs")){abtShare();return}if(ev.target.closest("#abc")){abtOpen(ABT_APK);return}if(ev.target.closest("#abi")){abtOpen(ABT_WEB);return}if(ev.target.closest("#cwa")){abtOpen(conWA());return}if(ev.target.closest("#cweb")){abtOpen(CON_WEB);return}
     if(id=="pv"||id=="pv2"||id.slice(0,3)=="pv_"){
       if(PVID==id){stopSound();if(id=="pv")closeAdhan(false);return}
       grab();
