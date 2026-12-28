@@ -664,6 +664,8 @@ jobs:
           import android.os.Build;
           import android.os.PowerManager;
           import android.provider.Settings;
+          import android.provider.DocumentsContract;
+          import android.database.Cursor;
           import android.util.Base64;
           import androidx.activity.result.ActivityResult;
           import androidx.core.app.ActivityCompat;
