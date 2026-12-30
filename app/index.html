@@ -44,7 +44,7 @@ header h1{font-size:20px;margin:0}header small{color:var(--mut);display:block;fo
 .ring.dn.tc3,.ring.dn.tc4,.ring.dn.tc5{animation:rpglow 2.4s ease-in-out infinite}.ring.dn.tc5::after{content:"";position:absolute;inset:-12px;border-radius:50%;border:2px dotted rgba(var(--tc),.85);animation:rpspin 26s linear infinite reverse;pointer-events:none}
 @keyframes rpspin{to{transform:rotate(360deg)}}
 @keyframes rpglow{50%{filter:drop-shadow(0 0 17px rgba(var(--tc),.95))}}
-@media (prefers-reduced-motion:reduce){.ring.dn::before,.ring.dn.tc3,.ring.dn.tc4,.ring.dn.tc5,.ring.dn.tc5::after{animation:none}}
+@media (prefers-reduced-motion:reduce){.ach-confetti i,.ach-confetti b,.ach-fw u::before,.ach-fw s{animation:none;opacity:0}.ach-cele{animation:none}.ach-card:active{transform:none}}}
 /* نافذة تقرير اليوم */
 .rp{background:linear-gradient(160deg,#0b5d49,#03241c);color:#fff;border-radius:22px;padding:16px 14px 14px;border:1px solid rgba(227,192,122,.35);box-shadow:0 10px 28px -12px rgba(4,56,44,.6);position:relative;overflow:hidden;isolation:isolate}
 .rp::before{content:"";position:absolute;z-index:-1;inset:-40% -20% auto;height:80%;background:radial-gradient(closest-side,rgba(var(--tc),.28),transparent)}
@@ -458,14 +458,28 @@ header{gap:8px;min-width:0}
 }
 
 /* صفحة الإنجازات: الأوسمة والدروع */
-.ach-sum{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:2px 0 12px}
-.ach-sum>div{background:linear-gradient(150deg,var(--deep),#0b5d49);color:#fff;border:1px solid rgba(227,192,122,.45);border-radius:18px;padding:13px 14px}
-.ach-sum-t{display:block;text-align:center;font-size:14.5px;font-weight:800;color:var(--gold)}
-.ach-break{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 12px;margin-top:10px}
+.ach-head{display:flex;align-items:center;gap:10px}
+.ach-head-t{flex:none;min-width:0}
+.ach-sum{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;flex:1;min-width:0}
+.ach-sum-card{font:inherit;background:linear-gradient(150deg,var(--deep),#0b5d49);color:#fff;border:1px solid rgba(227,192,122,.45);border-radius:16px;padding:10px 8px;cursor:pointer;min-width:0;min-height:48px;transition:transform .15s,border-color .15s}
+.ach-sum-card:active{transform:scale(.97)}
+.ach-sum-card:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.ach-sum-t{display:block;text-align:center;font-size:clamp(14px,4.4vw,17px);font-weight:800;color:var(--gold);line-height:1.35;overflow-wrap:anywhere}
+.ach-sum-num{display:block;text-align:center;font-size:20px;font-weight:800;color:#fff;line-height:1.25;font-variant-numeric:tabular-nums;margin-top:1px}
+.ach-sum-more{display:inline-block;font-size:11px;line-height:1;color:rgba(255,255,255,.75);margin-inline-start:5px;vertical-align:middle}
+.ach-sum-rows{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.ach-sum-row{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 13px}
+.ach-sum-row.zero{opacity:.45}
+.ach-sum-row .ach-type{flex:1;min-width:0;color:var(--tx);font-size:14.5px;font-weight:700;white-space:normal}
+.ach-sum-row .ach-dot{width:13px;height:13px}
+.ach-sum-bar{flex:1;min-width:36px;height:7px;border-radius:99px;background:rgba(127,127,127,.22);overflow:hidden}
+.ach-sum-bar i{display:block;height:100%;border-radius:99px}
+.ach-sum-bar i.lv1{background:#b87333}.ach-sum-bar i.lv2{background:linear-gradient(90deg,#a8b2ba,#626e79,#333d46)}.ach-sum-bar i.lv3{background:#e3c07a}.ach-sum-bar i.lv4{background:#38bdf8}.ach-sum-bar i.lv5{background:#10b981}
+.ach-sum-n{flex:none;font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}
 .ach-type{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:rgba(255,255,255,.88);line-height:1.35;white-space:nowrap}
 .ach-type b{font-size:15px;line-height:1;color:#fff;font-variant-numeric:tabular-nums}
 .ach-dot{display:inline-block;flex:none;width:10px;height:10px;border-radius:50%;border:1px solid rgba(255,255,255,.65)}
-.ach-dot.lv1{background:#b87333}.ach-dot.lv2{background:#aeb9c4}.ach-dot.lv3{background:#e3c07a}.ach-dot.lv4{background:#38bdf8}.ach-dot.lv5{background:#10b981}
+.ach-dot.lv1{background:#b87333}.ach-dot.lv2{background:linear-gradient(145deg,#a8b2ba 0%,#626e79 48%,#333d46 100%);border-color:rgba(51,61,70,.85)}.ach-dot.lv3{background:#e3c07a}.ach-dot.lv4{background:#38bdf8}.ach-dot.lv5{background:#10b981}
 .ach-home-type{white-space:nowrap}.ach-home-type .ach-dot{width:8px;height:8px;margin-inline-end:3px}
 .ach-info{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 14px}
 .ach-info h3{margin:0 0 8px;font-size:16px}.ach-info summary{cursor:pointer;font-size:16px;font-weight:700;list-style:none}.ach-info summary::-webkit-details-marker{display:none}.ach-info summary::after{content:"▾";float:inline-end;color:var(--mut);transition:transform .25s}.ach-info[open] summary::after{transform:rotate(180deg)}.ach-info[open] summary{margin-bottom:8px}
@@ -473,7 +487,8 @@ header{gap:8px;min-width:0}
 .ach-info .ach-note{font-size:12.5px;border-top:1px dashed var(--line);padding-top:8px}
 .ach-levels{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .ach-chip{border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;color:#fff}
-.ach-chip.lv1{background:#b87333}.ach-chip.lv2{background:#8b98a5}.ach-chip.lv3{background:#c9a24b;color:#2a1d02}.ach-chip.lv4{background:#0284c7}.ach-chip.lv5{background:#059669}
+.ach-chip.lv1{background:#b87333}.ach-chip.lv2{background:linear-gradient(145deg,#8b97a1,#525e69 55%,#2e3740);color:#fff}
+/* الفضي غامق قريب من الرصاصي في الوضعين الفاتح والداكن على السواء */.ach-chip.lv3{background:#c9a24b;color:#2a1d02}.ach-chip.lv4{background:#0284c7}.ach-chip.lv5{background:#059669}
 .ach-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media (min-width:560px){.ach-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .ach-card{display:flex;flex-direction:column;align-items:center;gap:3px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 8px 12px;color:var(--tx);font:inherit;cursor:pointer;min-width:0;text-align:center}
@@ -483,7 +498,7 @@ header{gap:8px;min-width:0}
 .ach-card small{font-size:11.5px;color:var(--mut)}
 .ach-card.locked{opacity:.72}
 .ach-shield{filter:drop-shadow(0 6px 10px rgba(4,56,44,.28))}
-.ach-shield.unearned{filter:drop-shadow(0 3px 5px rgba(90,100,96,.18))}
+.ach-shield.unearned{filter:none}
 .ach-badges{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px;max-width:100%;min-height:25px;margin:2px 0 1px;line-height:0}
 .ach-badges.detail{gap:3px;min-height:33px;max-width:340px;margin:5px auto 2px}
 .ach-mini{flex:0 0 auto;filter:drop-shadow(0 1px 1px rgba(4,56,44,.28))}
@@ -495,16 +510,32 @@ header{gap:8px;min-width:0}
 .ach-detail p{color:var(--mut);line-height:1.8;margin:10px 0}
 .ach-stat{display:flex;justify-content:space-between;width:100%;padding:9px 2px;border-top:1px dashed var(--line);font-size:14px}
 .ach-next{color:var(--mut);font-size:13px;margin:6px 0 10px}
-.ach-back{width:auto;padding:8px 16px;margin:0 0 12px}
-.ach-cele{position:relative;text-align:center;padding:8px 4px 2px;overflow:hidden}
+.ach-back{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;width:auto;min-height:44px;padding:10px 18px;margin:0 0 14px;background:var(--soft);color:var(--ac);border:1.5px solid var(--ac2);border-radius:14px;font-weight:800;box-shadow:0 4px 14px -6px rgba(4,56,44,.35)}
+.ach-cele{position:relative;text-align:center;padding:8px 4px 2px;overflow:hidden;animation:achpop .55s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes achpop{0%{transform:scale(.86) translateY(26px);opacity:0}100%{transform:none;opacity:1}}
+.ach-confetti b{position:absolute;color:#e3c07a;font-size:var(--cs,20px);opacity:0;animation:achspark 1.8s ease-in-out infinite}
+@keyframes achspark{0%,100%{opacity:0;transform:scale(.6) rotate(0)}50%{opacity:1;transform:scale(1.25) rotate(35deg)}}
 .ach-cele h2{margin:4px 0}
 .ach-cele h3{margin:10px 0 2px;font-size:24px}
 .ach-cele p{color:var(--mut);margin:4px 0 12px}
 .ach-pend{color:var(--mut);font-size:13.5px;line-height:1.8;margin:10px 0}
 .ach-confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.ach-confetti i{position:absolute;top:-14px;inset-inline-start:var(--x);width:8px;height:13px;border-radius:2px;background:hsl(var(--c),85%,60%);opacity:0;animation:achfall 2.6s ease-in var(--d) forwards}
-@keyframes achfall{0%{transform:translateY(0) rotate(0);opacity:0}12%{opacity:1}100%{transform:translateY(520px) rotate(560deg);opacity:0}}
-@media (prefers-reduced-motion:reduce){.ach-confetti i{animation:none}.ach-card:active{transform:none}}
+.ach-confetti i{position:absolute;top:var(--y,-14px);inset-inline-start:var(--x);width:var(--w,8px);height:var(--h,13px);border-radius:var(--r,2px);background:hsl(var(--c),var(--sat,85%),var(--lit,60%));opacity:0;will-change:transform,opacity;animation:achfall var(--cd,2.6s) cubic-bezier(.25,.55,.45,1) var(--d) forwards}
+.ach-cele-art{position:relative;display:inline-block;padding:14px;border-radius:50%;background:radial-gradient(circle,var(--cg) 0%,transparent 68%)}
+.ach-cele-art svg{filter:drop-shadow(0 6px 18px var(--cg))}
+/* درع/وسام ثلاثي الأبعاد: منظور وميلان خفيف ذهاباً وإياباً مع ظل أرضي، في نافذة الاحتفال وتفاصيل الإنجاز فقط */
+.ach-3d{position:relative;display:inline-block;perspective:900px}
+.ach-3d>svg{transform-origin:50% 55%;transform-style:preserve-3d;animation:achtilt 5.6s ease-in-out infinite;filter:drop-shadow(0 16px 16px rgba(4,56,44,.35)) drop-shadow(0 3px 0 rgba(4,56,44,.18))}
+.ach-3d::after{content:"";position:absolute;inset-inline:16%;bottom:1px;height:15px;border-radius:50%;background:radial-gradient(ellipse,rgba(4,56,44,.34),transparent 70%);filter:blur(3px);z-index:-1}
+@keyframes achtilt{0%,100%{transform:rotateY(-11deg) rotateX(4deg) translateY(0)}50%{transform:rotateY(11deg) rotateX(-3deg) translateY(-5px)}}
+@keyframes achfall{0%{transform:translate(0,0) rotate(var(--rot,0deg)) scaleX(1);opacity:0}8%{opacity:1}28%{transform:translate(var(--sway,30px),150px) rotate(calc(var(--rot,0deg) + var(--spin,560deg)*.28)) scaleX(.35);opacity:1}55%{transform:translate(calc(var(--drift,0px)*.55 - var(--sway,30px)),310px) rotate(calc(var(--rot,0deg) + var(--spin,560deg)*.58)) scaleX(1);opacity:1}80%{transform:translate(calc(var(--drift,0px)*.85 + var(--sway,30px)*.5),460px) rotate(calc(var(--rot,0deg) + var(--spin,560deg)*.82)) scaleX(.45);opacity:.95}100%{transform:translate(var(--drift,0px),580px) rotate(calc(var(--rot,0deg) + var(--spin,560deg))) scaleX(1);opacity:0}}
+.ach-fw{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.ach-fw u{position:absolute;inset-inline-start:var(--fx);top:var(--fy);width:0;height:0;text-decoration:none}
+.ach-fw u::before{content:"";position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle,hsla(var(--fh),95%,78%,.95) 0%,hsla(var(--fh),95%,62%,.45) 34%,transparent 70%);opacity:0;animation:achfwflash var(--fdur,1.15s) ease-out var(--fd,0s) forwards}
+.ach-fw s{position:absolute;left:calc(var(--fs,4px)/-2);top:calc(var(--fs,4px)/-2);width:var(--fs,4px);height:calc(var(--fs,4px)*2.6);border-radius:99px;background:linear-gradient(hsl(var(--fh),96%,80%),hsl(var(--fh),94%,56%));box-shadow:0 0 7px hsla(var(--fh),96%,66%,.95);opacity:0;will-change:transform,opacity;animation:achfwspark var(--fdur,1.15s) cubic-bezier(.12,.62,.35,1) var(--fd,0s) forwards}
+@keyframes achfwflash{0%{opacity:0;transform:scale(.25)}10%{opacity:1}42%{opacity:.55;transform:scale(1.55)}100%{opacity:0;transform:scale(2.25)}}
+@keyframes achfwspark{0%{opacity:0;transform:translate(0,0) rotate(var(--ang,0deg)) scale(.55)}9%{opacity:1}62%{opacity:1}100%{opacity:0;transform:translate(var(--dx,0px),calc(var(--dy,0px) + 54px)) rotate(var(--ang,0deg)) scale(.18)}}
+@media (prefers-reduced-motion:reduce){.ach-confetti i,.ach-confetti b{animation:none}.ach-cele{animation:none}.ach-card:active{transform:none}.ach-3d>svg{animation:none}}
 
 /* معالج الإعداد الأولي */
 .wz{position:fixed;inset:0;z-index:90;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
@@ -546,6 +577,10 @@ body[data-page]:not([data-page="home"]) .app{max-width:none;padding:0}
 .tabbtn.on{color:var(--ac);background:var(--soft)}
 .tabbtn.on::before{content:"";position:absolute;top:3px;inset-inline-start:28%;inset-inline-end:28%;height:3px;border-radius:99px;background:var(--ac2)}
 .tabbtn:focus-visible{outline:2px solid var(--ac2);outline-offset:-2px}
+/* أيقونة الإعدادات: بلا إطار أو صندوق مثل بقية الصفحات في الوضعين؛ ذهبي غامق بالفاتح وذهبي واضح بالداكن */
+#tab-settings .gear-ic{display:grid;place-content:center;width:auto;height:auto;color:#9a741f;background:transparent;border:0;box-shadow:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #tab-settings .gear-ic{color:var(--gold);background:transparent;border:0;box-shadow:none}}
+:root[data-theme="dark"] #tab-settings .gear-ic{color:var(--gold);background:transparent;border:0;box-shadow:none}
 .snb{bottom:calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom,0px))}
 .bkt{bottom:calc(var(--tabbar-h) + 32px + env(safe-area-inset-bottom,0px))}
 @media (max-width:420px){.tabbar-in{padding-inline:3px}.tabbtn{min-height:72px;border-radius:14px;padding-inline:1px}.tabbtn .tic{font-size:19px}.tabbtn .tlb{font-size:min(10.5px,2.85vw)}}
@@ -583,7 +618,7 @@ body[data-page]:not([data-page="home"]) .app{max-width:none;padding:0}
     <button class="tabbtn" id="tab-adhkar" type="button" role="tab" aria-selected="false" aria-controls="page-adhkar" data-page="adhkar"><span class="tic" aria-hidden="true">🤲</span><span class="tlb">أذكار الصلاة</span></button>
     <button class="tabbtn" id="tab-tasbih" type="button" role="tab" aria-selected="false" aria-controls="page-tasbih" data-page="tasbih"><span class="tic" aria-hidden="true">📿</span><span class="tlb">المسبحة</span></button>
     <button class="tabbtn" id="tab-achievements" type="button" role="tab" aria-selected="false" aria-controls="page-achievements" data-page="achievements"><span class="tic" aria-hidden="true">🏆</span><span class="tlb">الإنجازات</span></button>
-    <button class="tabbtn" id="tab-settings" type="button" role="tab" aria-selected="false" aria-controls="page-settings" data-page="settings"><span class="tic" aria-hidden="true">⚙️</span><span class="tlb">الإعدادات</span><span class="gt" id="gt">اضغط لتحديد الموقع والتنبيهات</span></button>
+    <button class="tabbtn" id="tab-settings" type="button" role="tab" aria-selected="false" aria-controls="page-settings" data-page="settings"><span class="tic gear-ic" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></span><span class="tlb">الإعدادات</span><span class="gt" id="gt">اضغط لتحديد الموقع والتنبيهات</span></button>
   </div>
 </nav>
 <div id="ov"><div class="sheet" id="sheet"></div></div>
@@ -1008,7 +1043,7 @@ function nativeSchedule(){
   try{NATIVE_AD.schedule({items:trObj(items)}).then(r=>{NAT=!!(r&&r.scheduled>0&&r.exact)}).catch(()=>{NAT=false})}catch(e){NAT=false}
 }
 /* رقم نسخة الصفحة ورقم بناء التطبيق (للتأكد مما هو مثبّت) */
-const PAGE_BUILD="web7 (1.0.8)";
+const PAGE_BUILD="web8 (1.0.9)";
 /* الاسم الظاهر للإصدار: أُعيد الترقيم من البناء 123 = 1.0.1 (قبله 122 = 1.0.40؛ الرقم الداخلي يبقى كما هو لمقارنة التحديثات) */
 const VNAME=c=>{c=Number(c);return c>122?"1.0."+(c-122):c>82?"1.0."+(c-82):"#"+c};
 async function verFill(){
@@ -1017,7 +1052,12 @@ async function verFill(){
   if(NATIVE_AD){try{const r=await NATIVE_AD.getInfo();n=" · "+qT("بناء التطبيق","App build")+" "+(r&&r.code!=null?VNAME(r.code):"?")}catch(e){n=" · "+qT("بناء التطبيق: قديم","App build: old")}}
   const e2=document.getElementById("vb");if(e2)e2.textContent=qT("نسخة الصفحة ","Page ")+PAGE_BUILD+n;
 }
-/* ===== التحديثات عبر GitHub Releases (مجاني، بدون سيرفر) ===== */
+/* ===== التحديثات عبر GitHub Releases (مجاني، بدون سيرفر) =====
+   قائمة خطوات كل إصدار (إلزامية): GitHub ‏[release] ← إرسال AAB إلى Play ←
+   متابعة انتشار النسخة على Play بنشاط (Play Console/صفحة المتجر) وعدم انتظار ملاحظة مرهف ←
+   فور تأكيد الانتشار فتح بوابة إشعار التحديث مباشرة بتحديث playCode/playAt في announce.json
+   على فرع meeqat-website (حقول رسالة المطوّر كما هي) ← تحديث نسخة الآيفون/PWA والتحقق.
+   درس 1.0.8: تأخر فتح البوابة فقال التطبيق «لا يوجد تحديث» رغم ظهور Update في المتجر. */
 const UPD_REPO="drmurhaf/meeqat",UPD_KEY="salat_upd",UPD_EVERY=12*36e5,UPD_GATE_URL="https://raw.githubusercontent.com/"+UPD_REPO+"/meeqat-website/announce.json",UPD_GATE_EVERY=18e5,UPD_PLAY_DELAY=18e5;
 let UPD=(()=>{try{const x=JSON.parse(localStorage.getItem(UPD_KEY)||"null");return x&&typeof x==="object"?x:{}}catch(e){return{}}})();
 const updSave=()=>{try{localStorage.setItem(UPD_KEY,JSON.stringify(UPD))}catch(e){}};
@@ -1125,8 +1165,8 @@ async function updManual(){
 /* «ما الجديد في النسخة الحالية»: نص مدمج في التطبيق يظهر تحت «الإصدار الحالي» في بطاقة التحديثات.
    عند كل إصدار جديد حدّث CUR_NEWS هنا (بكل اللغات) ليصف إضافات ذلك الإصدار. */
 const CUR_NEWS={
-ar:["🏆 صفحات سفلية جنب بعض: الرئيسية وأذكار الصلاة والمسبحة والإنجازات والإعدادات، واجمع الأوسمة وارفع 18 درعاً من البرونزي إلى الزمردي (16 درعاً للإناث)","🗄️ بطاقة «البيانات» في الإعدادات: حفظ واستيراد النسخة الاحتياطية، وحفظ تلقائي يومي الساعة 2 فجراً في مجلد تختاره من هاتفك","⭐ مجموع نقاطك الكلي ظاهر في بطاقة الحساب الشخصي من الخارج والداخل","🔔 تنبيه التحديث لا يظهر لمستخدمي Google Play إلا بعد توفر النسخة فعلياً على المتجر، وأُزيلت فقاعة التحديث القديمة وبقي شريط التحديث في الرئيسية","📱 رابط التنزيل المباشر (APK) أُضيف إلى رسالة مشاركة التطبيق لأجهزة أندرويد التي لا تدعم Google Play","✨ قسم «ما الجديد في النسخة الحالية» في بطاقة التحديثات","🌍 ثلاث لغات جديدة: التركية والألمانية والأوردو، وطريقة حساب تركيا (ديانت)","🗄️ بطاقة «البيانات» صارت تحت بطاقة أذكار الصلاة مباشرة","🌍 17 لغة جديدة: الفارسية والهندية والإندونيسية والماليزية والإسبانية والبرتغالية والفرنسية والإيطالية والأويغورية والصينية المبسطة والفلبينية والبنغالية والروسية والهوسا والسواحيلية والبشتو والكردية — صار التطبيق بـ22 لغة","👋 معالج إعداد أولي يفتح أول مرة: اللغة وبياناتك وموقعك والأذونات وتنبيهات الصلاة واحداً واحداً والأذكار، خطوة خطوة حتى «حفظ»"],
-en:["🏆 Bottom pages side by side: Home, Prayer adhkar, Tasbih, Achievements and Settings — collect badges and raise 18 shields from bronze to emerald (16 shields for women)","🗄️ A “Data” card in Settings: save and import your backup, plus a daily auto backup at 2:00 AM into a folder you choose on your phone","⭐ Your total points now show on the Personal account card, outside and inside","🔔 The update notice for Google Play users appears only once the version is actually available on the store; the old update bubble is gone and the home update bar remains","📱 A direct APK download link was added to the app share message for Android devices without Google Play","✨ A “What's new in this version” section in the Updates card","🌍 Three new languages: Turkish, German and Urdu, plus the Türkiye (Diyanet) calculation method","🗄️ The Data card now sits right below the Adhkar card","👋 A first-run setup wizard: language, your details, location, permissions, prayer alerts one by one and adhkar, step by step until “Save”"],
+ar:["🎆 احتفالات الإنجازات صارت متصاعدة بكل مرحلة: قصاصات ملونة مبعثرة وألعاب نارية وتوهج يزيد من الوسام حتى الدرع الزمردي، مع اهتزاز قوي موحّد بكل المراحل، وتظهر آلياً أول ما تحصل على وسام أو درع","🏅 مشاركة الإنجاز أفخم وثلاثية الأبعاد: بصورة الوسام وعدد أوسمتك قبل اكتمال الدرع، وبصورة الدرع بعد اكتماله","🛡️ بطاقتا مجموع الدروع والأوسمة بنفس سطر العنوان وقابلتان للضغط لعرض تفاصيل الأنواع","✨ إصلاحات ألوان الدروع ونجومها وزر الإعدادات، وملاحظة العشر نقرات تظهر بعد أول تسجيل","🏆 صفحات سفلية جنب بعض: الرئيسية وأذكار الصلاة والمسبحة والإنجازات والإعدادات، واجمع الأوسمة وارفع 18 درعاً من البرونزي إلى الزمردي (16 درعاً للإناث)","🗄️ بطاقة «البيانات» في الإعدادات: حفظ واستيراد النسخة الاحتياطية، وحفظ تلقائي يومي الساعة 2 فجراً في مجلد تختاره من هاتفك","⭐ مجموع نقاطك الكلي ظاهر في بطاقة الحساب الشخصي من الخارج والداخل","🔔 تنبيه التحديث لا يظهر لمستخدمي Google Play إلا بعد توفر النسخة فعلياً على المتجر، وأُزيلت فقاعة التحديث القديمة وبقي شريط التحديث في الرئيسية","📱 رابط التنزيل المباشر (APK) أُضيف إلى رسالة مشاركة التطبيق لأجهزة أندرويد التي لا تدعم Google Play","✨ قسم «ما الجديد في النسخة الحالية» في بطاقة التحديثات","🌍 ثلاث لغات جديدة: التركية والألمانية والأوردو، وطريقة حساب تركيا (ديانت)","🗄️ بطاقة «البيانات» صارت تحت بطاقة أذكار الصلاة مباشرة","🌍 17 لغة جديدة: الفارسية والهندية والإندونيسية والماليزية والإسبانية والبرتغالية والفرنسية والإيطالية والأويغورية والصينية المبسطة والفلبينية والبنغالية والروسية والهوسا والسواحيلية والبشتو والكردية — صار التطبيق بـ22 لغة","👋 معالج إعداد أولي يفتح أول مرة: اللغة وبياناتك وموقعك والأذونات وتنبيهات الصلاة واحداً واحداً والأذكار، خطوة خطوة حتى «حفظ»"],
+en:["🎆 Achievement celebrations now grow with every stage: scattered confetti, fireworks and glow from badge to emerald shield, with one strong vibration for all stages, shown automatically as soon as you earn a badge or shield","🏅 Achievement sharing is grander and 3D: a badge image with your badge count before the shield completes, and the shield image once it does","🛡️ Your shield and badge totals sit in the title row and open a details window when tapped","✨ Fixes to shield colours and stars and the Settings tab; the 10-tap note now appears after the first registration","🏆 Bottom pages side by side: Home, Prayer adhkar, Tasbih, Achievements and Settings — collect badges and raise 18 shields from bronze to emerald (16 shields for women)","🗄️ A “Data” card in Settings: save and import your backup, plus a daily auto backup at 2:00 AM into a folder you choose on your phone","⭐ Your total points now show on the Personal account card, outside and inside","🔔 The update notice for Google Play users appears only once the version is actually available on the store; the old update bubble is gone and the home update bar remains","📱 A direct APK download link was added to the app share message for Android devices without Google Play","✨ A “What's new in this version” section in the Updates card","🌍 Three new languages: Turkish, German and Urdu, plus the Türkiye (Diyanet) calculation method","🗄️ The Data card now sits right below the Adhkar card","👋 A first-run setup wizard: language, your details, location, permissions, prayer alerts one by one and adhkar, step by step until “Save”"],
 tr:["🗄️ Ayarlarda «Veriler» kartı: yedeği kaydetme/içe aktarma ve seçtiğiniz klasöre her gün saat 02.00'de otomatik yedek","⭐ Toplam puanınız Kişisel hesap kartında içeriden ve dışarıdan görünüyor","🔔 Google Play kullanıcılarına güncelleme bildirimi yalnızca sürüm mağazada gerçekten yayınlandıktan sonra görünür","📱 Google Play'i olmayan Android cihazlar için paylaşım mesajına doğrudan APK indirme bağlantısı eklendi","🌍 Üç yeni dil: Türkçe, Almanca ve Urduca; ayrıca Türkiye (Diyanet) hesaplama yöntemi","🗄️ Veriler kartı artık Namaz sonrası zikirler kartının hemen altında"],
 de:["🗄️ Eine „Daten“-Karte in den Einstellungen: Sicherung speichern/importieren und tägliche automatische Sicherung um 2:00 Uhr in einen Ordner Ihrer Wahl","⭐ Ihre Gesamtpunkte erscheinen auf der Karte „Persönliches Konto“, außen und innen","🔔 Der Update-Hinweis für Google-Play-Nutzer erscheint erst, wenn die Version im Store tatsächlich verfügbar ist","📱 Ein direkter APK-Download-Link in der Teilen-Nachricht für Android-Geräte ohne Google Play","🌍 Drei neue Sprachen: Türkisch, Deutsch und Urdu, plus die Berechnungsmethode Türkiye (Diyanet)","🗄️ Die Daten-Karte befindet sich jetzt direkt unter der Adhkar-Karte"],
 ur:["🗄️ ترتیبات میں «ڈیٹا» کارڈ: بیک اپ محفوظ/درآمد کریں، اور آپ کے منتخب فولڈر میں روزانہ رات 2 بجے خودکار بیک اپ","⭐ آپ کے کل پوائنٹس ذاتی اکاؤنٹ کارڈ پر باہر اور اندر نظر آتے ہیں","🔔 گوگل پلے صارفین کو اپڈیٹ کی اطلاع صرف اس وقت ملتی ہے جب ورژن واقعی اسٹور پر دستیاب ہو","📱 گوگل پلے کے بغیر اینڈرائیڈ آلات کے لیے شیئر پیغام میں براہِ راست APK ڈاؤن لوڈ لنک","🌍 تین نئی زبانیں: ترکی، جرمن اور اردو، نیز ترکیہ (دیانت) حساب کا طریقہ","🗄️ ڈیٹا کارڈ اب اذکار کارڈ کے عین نیچے ہے"],
@@ -1314,7 +1354,7 @@ function abtOpen(u){try{window.open(u,"_blank")}catch(e){try{location.href=u}cat
 const TOUR=[
   {ic:"logo",t:["ميقات","Meeqat"],s:["صلاتك في وقتها، وأجرك محفوظ 🌙","Your prayer on time, your reward preserved 🌙"],p:["يذكّرك بالصلاة في وقتها، ويساعدك على المحافظة عليها يوماً بعد يوم بتسجيل بسيط ونقاط وتقارير تشجّعك على الاستمرار.","It reminds you to pray on time and helps you stay consistent day after day, with simple logging, points and reports that keep you going."],c:[["مجاني","Free"],["بدون إعلانات","Ad-free"],["بياناتك على جوالك","Your data stays on your phone"]]},
   {ic:"🕌",t:["أوقات دقيقة تناسب بلدك","Accurate times for your country"],b:[["يحدد موقعك تلقائياً، أو تختار مدينتك من القائمة","Detects your location automatically, or pick your city from the list"],["طرق الحساب المعتمدة: عُمان، رابطة العالم الإسلامي، أم القرى، مصر، تركيا (ديانت)، الهاشمي، الإمارات، المغرب وغيرها","Official calculation methods: Oman, Muslim World League, Umm al-Qura, Egypt, Türkiye (Diyanet), Hashemite, UAE, Morocco and more"],["تختار حساب العصر وطريقة عرض الوقت","Choose the Asr calculation and the time format"]]},
-  {ic:"🔔",t:["أذان يصلك أينما كنت","An adhan that reaches you anywhere"],b:[["أصوات الأذان: الحرم المكي، القطامي، العفاسي، عبدالباسط، حلب، أو ملفك الخاص","Adhan voices: Makkah Haram, Al-Qatami, Al-Afasy, Abdul Basit, Aleppo, or your own file"],["في نسخة الويب يصلك الصوت والتنبيه ما دامت النسخة مفتوحة؛ الأذان على شاشة القفل ميزة نسخة أندرويد","In the web version, sound and alerts arrive while it is open; lock-screen adhan is an Android-version feature"],["مستوى الصوت والتفعيل لكل صلاة على حدة","Volume and on/off for each prayer separately"],["اقلب جوالك على وجهه ليتوقف الصوت","Flip your phone face-down to silence it"]]},
+  {ic:"🔔",t:["أذان يصلك أينما كنت","An adhan that reaches you anywhere"],b:[["أصوات الأذان: الحرم المكي، القطامي، العفاسي، عبدالباسط، حلب، أو ملفك الخاص","Adhan voices: Makkah Haram, Al-Qatami, Al-Afasy, Abdul Basit, Aleppo, or your own file"],["يصلك والتطبيق مغلق وعلى شاشة القفل","Reaches you even when the app is closed and on the lock screen"],["مستوى الصوت والتفعيل لكل صلاة على حدة","Volume and on/off for each prayer separately"],["اقلب جوالك على وجهه ليتوقف الصوت","Flip your phone face-down to silence it"]]},
   {ic:"⏰",t:["تذكيرات تعينك ولا تزعجك","Reminders that help, not annoy"],b:[["قبل الصلاة بـ 5 إلى 20 دقيقة لتستعد","5 to 20 minutes before the prayer, so you can get ready"],["إن لم تسجّل صلاتك: بعد 20 دقيقة، وبعد ساعة، وقبل خروج الوقت بـ 10 دقائق","If you haven't logged it: after 20 minutes, after an hour, and 10 minutes before the time ends"],["الصلوات الفائتة: إشعار لطيف كل 6 ساعات، تفعّله أو توقفه من الإعدادات","Missed prayers: a gentle notice every 6 hours — turn it on or off in Settings"],["لكل تنبيه نغمته ومستوى صوته","Each alert has its own tone and volume"]]},
   {ic:"✅",t:["سجّل صلاتك بضغطة","Log your prayer in one tap"],pt:[["جماعة في المسجد","In congregation at the mosque","+10"],["جماعة في البيت أو العمل","Congregation at home or work","+5"],["منفرداً في المسجد","Alone at the mosque","+5"],["منفرداً على وقتها","Alone, on time","+3"],["منفرداً متأخراً","Alone, late","+2"],["قضاء","Made up (qada)","+1"]]},
   {ic:"🤲",t:["أذكار بعد الصلاة","Adhkar after prayer"],b:[["أذكار ما بعد الصلاة مكتوبة بعدّادات لمس، من زر «أذكار بعد الصلاة» في الشاشة الرئيسية","Written post-prayer adhkar with tap counters, from the «Adhkar after prayer» button on the home screen"],["بعد تسجيل صلاتك يسألك التطبيق: هل تريد قراءة الأذكار؟ ويمكن إيقاف السؤال من الإعدادات","After logging your prayer the app asks: would you like to read the adhkar? The prompt can be turned off in Settings"],["تقدّمك محفوظ: إن أغلقت الأذكار وعدت إليها لنفس الصلاة وجدت عدّاداتك كما تركتها","Your progress is saved: close the adhkar and return for the same prayer to find your counters as you left them"],["أخطأت في تسجيل صلاة انتهى وقتها أو نسيته؟ انقر على تسجيلها 10 مرات متتالية لتصحيحه بعد إقرار وتعهّد، وكذلك صلاة الضحى بعد فوات وقتها من بطاقة الشروق، وتسجيلات اليوم السابق بالسحب لعرضه ثم النقر عليها 10 مرات","Logged a prayer wrongly or forgot it after its time ended? Tap its record 10 times in a row to correct it after a pledge — and Duha from the sunrise card after its time ends too, and yesterday\u2019s records by swiping to that day and tapping them 10 times"]]},
@@ -2234,7 +2274,7 @@ function render(){
     const open=now>=p.s,r=log[p.k];let cc="",badge='<span class="pt none">—</span>',sub=open?(i==cur?"الوقت الآن · اضغط للتسجيل":"اضغط للتسجيل"):"لم يحن الوقت بعد";
     if(r){const v=ptsOf(r),o=OPTS.find(x=>x[0]==r.o);badge='<span class="pt '+(v<0?"neg":"")+'">'+(v>0?"+":"")+v+'</span>';sub=OL(o,r)+SNL(r)+(r.w?" + وتر":"")+qnote(r)+(r.o=="miss"&&!r.q?" · اضغط لقضائها (+1)":"")+(r.o==="excuse"?(r.xe?qT(" · حتى "," · until ")+fd(r.xe):"")+(open?qT(" · اضغط للإلغاء"," · tap to cancel"):""):"");cc=" k c-"+(r.o=="miss"&&r.q?"qada":r.o)}
     return '<button class="p '+(i==cur?"cur":"")+(open?"":" lock")+cc+'" data-i="'+i+'"><span class="ic'+(p.k=="isha"?" nt":"")+'">'+pIcon(p.k,26)+'</span><div class="n"><b>'+p.n+'</b><small>'+sub+'</small></div><span class="t">'+fmt(p.s)+'</span>'+badge+'</button>'+(i==0?(()=>{const so=now>=p.sr,dd=dhOn(k),ex=T[1]&&now>=T[1].s,lk=!so||ex;return '<button class="p sr'+(lk?" lock":"")+(dd?" k c-m10":"")+'" data-d="1"><span class="ic">'+pIcon("sunrise",26)+'</span><div class="n"><b>الشروق</b><small>'+(dd?"تم أداء صلاة الضحى":!so?"لم يحن الوقت بعد":ex?"فات وقت صلاة الضحى":"اضغط لتسجيل صلاة الضحى (+2)")+'</small></div><span class="t">'+fmt(p.sr)+'</span>'+(dd?'<span class="pt">+2</span>':'<span class="pt none">—</span>')+'</button>'})():"")}).join("");
-  {const tp=$("tip10");if(tp){const showTip=VD===-1||(VD===0&&NAMES.filter(n=>log[n[0]]).length>=2);tp.innerHTML=showTip?'<div class="tip10">'+qT("لتصحيح أي تسجيل سابق انقر 10 مرات لتعديله","To fix a previous record, tap it 10 times")+'</div>':""}}
+  {const tp=$("tip10");if(tp){const showTip=VD===-1||(VD===0&&NAMES.filter(n=>log[n[0]]).length>=1);tp.innerHTML=showTip?'<div class="tip10">'+qT("لتصحيح أي تسجيل سابق انقر 10 مرات لتعديله","To fix a previous record, tap it 10 times")+'</div>':""}}
   const sc=score(VD?key(vday(now)):k);$("sc").textContent=sc;$("rg").style.strokeDashoffset=238.8*(1-Math.max(0,Math.min(1,sc/55)));try{if(VD)ringPast(sc);else ringState(sc,now,log)}catch(e){}
   const nx=T.findIndex(p=>p.s>now);
   const np=nx>=0?T[nx]:TN[0];
@@ -2838,21 +2878,41 @@ function achCalc(st,today,scoreFn,totalFn){
   push(distWeeks,curWeek.distDays,7,distWeeks,curWeek.distDays);
   return out;
 }
-const ACH_COLS=[["#f7f9f8","#edf1ef","#d9e0dc"],["#e8b07d","#b87333","#6f3d16"],["#f4f7fa","#aeb9c4","#64707c"],["#ffe9a8","#e3c07a","#9a741f"],["#e0f2fe","#7dd3fc","#0369a1"],["#a7f3d0","#10b981","#065f46"]];
+/* الفضي غامق قريب من الرصاصي في الوضعين الفاتح والداكن على السواء (درعاً وأوسمة)،
+   والدرع غير المفعّل في الوضع الفاتح فاتح كله بلا خطوط/إطار فضي، وفي الداكن شفاف زجاجي،
+   فلا يُلتبس بالفضي الرصاصي في أي وضع */
+function achDarkUI(){const t=document.documentElement.getAttribute("data-theme");return t==="dark"||(t!=="light"&&typeof matchMedia==="function"&&matchMedia("(prefers-color-scheme: dark)").matches)}
+function achColsUI(){return ACH_COLS}
+function achShieldPaint(item){
+  const cols=achColsUI(),dark=achDarkUI();
+  if(item.level>0)return{base:cols[item.level],target:cols[item.level<5?item.level+1:5],outer:"rgba(255,255,255,.75)",inner:"rgba(255,255,255,.55)",shine:"rgba(255,255,255,.20)"};
+  if(dark)return{base:["rgba(148,175,166,.07)","rgba(148,175,166,.07)","rgba(148,175,166,.07)"],target:cols[1],outer:"rgba(105,128,121,.7)",inner:"rgba(105,128,121,.45)",shine:""};
+  return{base:["#f2f6f4","#f2f6f4","#f2f6f4"],target:cols[1],outer:"rgba(233,240,237,0)",inner:"rgba(233,240,237,0)",shine:""};
+}
+try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(PAGE==="achievements")try{achOpen(ACH_DETAIL,true)}catch(e){}})}catch(e){}
+const ACH_COLS=[["rgba(255,255,255,.16)","rgba(148,175,166,.07)","rgba(148,175,166,.02)"],["#e8b07d","#b87333","#6f3d16"],["#a8b2ba","#626e79","#333d46"],["#ffe9a8","#e3c07a","#9a741f"],["#e0f2fe","#7dd3fc","#0369a1"],["#a7f3d0","#10b981","#065f46"]];
 function achFillPct(item){
   if(item.level>=5)return 100;
   const prev=ACH_LEVELS[item.level],next=ACH_LEVELS[item.level+1];
   return Math.max(0,Math.min(100,Math.round((item.badges-prev)/(next-prev)*100)));
 }
+function achStarLayout(level){
+  /* نجوم المستوى على قوس يتبع أسفل الدرع وتبقى كلها ضمن إطاره الداخلي،
+     خاصة الماسي (4 نجوم) والزمردي (5 نجوم) حيث يضيق الدرع في الأسفل */
+  return [{sp:0,f:11,ys:[89]},{sp:13,f:11,ys:[88,88]},{sp:12,f:10.5,ys:[83,88,83]},
+    {sp:10,f:9.5,ys:[81,86,86,81]},{sp:9,f:8.5,ys:[77,83.5,86.5,83.5,77]}][level-1];
+}
 function achShieldSVG(item,uid,size){
-  const base=item.level>0?ACH_COLS[item.level]:ACH_COLS[0];
-  const target=ACH_COLS[item.level<5?item.level+1:5];
+  const paint=achShieldPaint(item),base=paint.base,target=paint.target;
   const pct=achFillPct(item);
-  const gid="achg"+uid,tid="acht"+uid,cid="achc"+uid;
+  const gid="achg"+uid,tid="acht"+uid,cid="achc"+uid,sid="achs"+uid;
   const shield='M50 4 L88 16 V52 C88 78 72 96 50 108 C28 96 12 78 12 52 V16 Z';
   const inner='M50 11 L81 21 V52 C81 73 68 88 50 99 C32 88 19 73 19 52 V21 Z';
-  const stars=item.level?Array.from({length:item.level},(_,i)=>'<text x="'+(50+(i-(item.level-1)/2)*13)+'" y="98" text-anchor="middle" font-size="11" fill="#fff">★</text>').join(""):"";
-  /* الدرع غير المفعّل فاهٍ بما فيه شعاره، ويتلوّن التقدم دائرياً متل الساعة:
+  const sl=item.level?achStarLayout(item.level):null;
+  const stars=sl?'<g clip-path="url(#'+sid+')">'+sl.ys.map((sy,i)=>'<text x="'+(50+(i-(item.level-1)/2)*sl.sp)+'" y="'+sy+'" text-anchor="middle" font-size="'+sl.f+'" fill="#fff">★</text>').join("")+'</g>':"";
+  /* الدرع غير المفعّل: في الوضع الفاتح فاتح كله بلا خطوط/إطار فضي، وفي الداكن
+     شفاف كإطار زجاجي، وشعاره فاهٍ في الحالين حتى لا يُلتبس بالدرع الفضي الرصاصي،
+     ويتلوّن التقدم دائرياً متل الساعة:
      قطاع يبدأ من الأعلى ويدور باتجاه عقارب الساعة بنسبة التقدم نحو المستوى التالي */
   const cx=50,cy=56,r=90,a0=-Math.PI/2,a1=a0+pct/100*Math.PI*2;
   const sx=(cx+r*Math.cos(a0)).toFixed(2),sy=(cy+r*Math.sin(a0)).toFixed(2);
@@ -2863,10 +2923,11 @@ function achShieldSVG(item,uid,size){
   return '<svg class="ach-shield'+(item.level?"":" unearned")+(item.badges?"":" locked")+'" viewBox="0 0 100 112" width="'+(size||84)+'" height="'+Math.round((size||84)*1.12)+'" role="img" aria-label="'+achEsc(achName(item.i))+'"><defs>'+
   '<linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+base[0]+'"/><stop offset=".55" stop-color="'+base[1]+'"/><stop offset="1" stop-color="'+base[2]+'"/></linearGradient>'+
   '<linearGradient id="'+tid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+target[0]+'"/><stop offset=".55" stop-color="'+target[1]+'"/><stop offset="1" stop-color="'+target[2]+'"/></linearGradient>'+
-  '<clipPath id="'+cid+'"><path d="'+sector+'"/></clipPath></defs>'+
-  '<path d="'+shield+'" fill="url(#'+gid+')" stroke="rgba(255,255,255,'+(item.level?'.75':'.45')+')" stroke-width="2"/>'+
+  '<clipPath id="'+cid+'"><path d="'+sector+'"/></clipPath><clipPath id="'+sid+'"><path d="'+shield+'"/></clipPath></defs>'+
+  '<path d="'+shield+'" fill="url(#'+gid+')" stroke="'+paint.outer+'" stroke-width="2"/>'+
   (pct>0?'<path d="'+shield+'" fill="url(#'+tid+')" clip-path="url(#'+cid+')"/>':"")+
-  '<path d="'+inner+'" fill="none" stroke="rgba(255,255,255,'+(item.level?'.55':'.3')+')" stroke-width="1.6"/>'+
+  (paint.shine?'<path d="M28 24 L46 16 L34 78 L24 62 Z" fill="'+paint.shine+'"/>':"")+
+  '<path d="'+inner+'" fill="none" stroke="'+paint.inner+'" stroke-width="1.6"/>'+
   emblem+(pct>0?emblemLit:"")+stars+
   (item.badges?"":'<text x="50" y="94" text-anchor="middle" font-size="15" opacity=".25" style="filter:grayscale(1)">🔒</text>')+'</svg>';
 }
@@ -2877,7 +2938,7 @@ function achBadgeLv(ord){
   return 5;
 }
 function achMedalSVG(item,size,ord){
-  const c=ACH_COLS[achBadgeLv(ord||item.badges||1)];
+  const c=achColsUI()[achBadgeLv(ord||item.badges||1)];
   /* وسام مدوّر بريبانة (شريط) أسفله، بلون مرحلته */
   return '<svg class="ach-mini" viewBox="0 0 100 112" width="'+size+'" height="'+Math.round(size*1.12)+'" aria-hidden="true" focusable="false">'+
     '<path d="M36 58 L22 104 L38 94 L46 108 L52 66 Z" fill="'+c[2]+'"/>'+
@@ -2921,9 +2982,14 @@ function achBreakdown(items){
   });
   return{shields,badges};
 }
-function achTypeRows(counts){
-  /* النوع الذي عدده صفر لا يُكتب اسمه، والباقي بجانب بعضه أفقياً */
-  return counts.map((n,i)=>n?'<span class="ach-type"><i class="ach-dot lv'+(i+1)+'"></i>'+achEsc(achT(4+i))+'<b>'+achNum(n)+'</b></span>':"").join("");
+function achSumOpen(kind,br){
+  /* نافذة خاصة بتفاصيل بطاقة المجموع: كل نوع ولونه وعدده، والصفري باهت */
+  const shields=kind==="shields",counts=(shields?br.shields:br.badges)||[0,0,0,0,0];
+  const total=counts.reduce((a,n)=>a+n,0),mx=Math.max(1,...counts);
+  const title=(shields?"🛡️ ":"🎖️ ")+achT(shields?20:19)+" · "+achNum(total);
+  const rows=counts.map((n,i)=>'<div class="ach-sum-row'+(n?"":" zero")+'"><span class="ach-type"><i class="ach-dot lv'+(i+1)+'"></i>'+achEsc(shields?achShieldName(i+1):achT(4+i))+'</span><span class="ach-sum-bar"><i class="lv'+(i+1)+'" style="width:'+Math.round(n/mx*100)+'%"></i></span><b class="ach-sum-n">'+achNum(n)+'</b></div>').join("");
+  openSheet('<h2 class="hx"><span>'+achEsc(title)+'</span><button type="button" class="xx" id="achsumx" aria-label="'+achEsc(achT(17))+'">✕</button></h2><div class="ach-sum-rows">'+rows+'</div><button type="button" class="btn g" id="achsumclose" style="width:100%">'+achEsc(achT(17))+'</button>');
+  $("sheet").onclick=ev=>{if(ev.target.closest("#achsumx")||ev.target.closest("#achsumclose"))closeSheet()};
 }
 let ACH_SHOW_T=0;
 function achMigrate(){
@@ -2959,15 +3025,60 @@ function achCheck(){
   if(S.achPend.length)achMaybeShow();
   return items;
 }
-function achMaybeShow(){
+function achMaybeShow(tries){
+  /* الاحتفال بالإنجاز يظهر آلياً فور حصوله بنفس طريقة التقرير الأسبوعي (perTry):
+     يفتح بعد 500ms، وإن كانت نافذة أخرى مفتوحة (تسجيل صلاة/سؤال الأذكار مثلاً)
+     أو معالج الإعداد الأولي ظاهراً، ينتظر ويعيد المحاولة كل 900ms حتى تُغلق
+     (حتى ~9 دقائق) بدل أن يضيع، وعلى أي صفحة كان المستخدم لا الرئيسية فقط */
   clearTimeout(ACH_SHOW_T);
   ACH_SHOW_T=setTimeout(()=>{
-    if(S.setupDone===false||document.getElementById("wz"))return;
-    if(!Array.isArray(S.achPend)||!S.achPend.length)return;
-    if(document.getElementById("ov").classList.contains("on"))return;
-    if(PAGE!=="home")return;
-    achCelebrate();
-  },900);
+    try{
+      if(!Array.isArray(S.achPend)||!S.achPend.length)return;
+      const ov=document.getElementById("ov"),busy=S.setupDone===false||document.getElementById("wz")||(ov&&ov.classList.contains("on"));
+      if(busy){if((tries||0)>600)return;achMaybeShow((tries||0)+1);return}
+      achCelebrate();
+    }catch(e){}
+  },tries?900:500);
+}
+/* سلّم الاحتفال متصاعد بكل مرحلة: الوسام أخف، والدرع أكثر، والفضي أكثر من
+   البرونزي، والذهبي أكثر، وهكذا حتى الزمردي الأفخم — قصاصات وبريق وحجم
+   وتوهج واهتزاز تتزايد مع كل مرحلة */
+function achCeleTier(item){
+  const T=[
+    {conf:18,spark:3,fw:1,fws:14,fwr:54,size:104,cw:6,cs:15,cd:2.2,glow:.16,vib:[200,60,200,60,600]},
+    {conf:36,spark:6,fw:2,fws:18,fwr:68,size:128,cw:8,cs:19,cd:2.6,glow:.30,vib:[200,60,200,60,600]},
+    {conf:56,spark:9,fw:3,fws:22,fwr:80,size:142,cw:9,cs:22,cd:3.0,glow:.42,vib:[200,60,200,60,600]},
+    {conf:80,spark:13,fw:4,fws:26,fwr:94,size:156,cw:10,cs:25,cd:3.4,glow:.55,vib:[200,60,200,60,600]},
+    {conf:112,spark:18,fw:6,fws:30,fwr:108,size:170,cw:11,cs:28,cd:3.9,glow:.70,vib:[200,60,200,60,600]},
+    {conf:150,spark:24,fw:8,fws:36,fwr:124,size:186,cw:12,cs:32,cd:4.5,glow:.88,vib:[200,60,200,60,600]}];
+  const rank=item.kind==="level"?Math.max(1,Math.min(5,item.level||1)):0;
+  const lv=item.kind==="level"?rank:achBadgeLv(item.badges||1);
+  const col=achColsUI()[lv][1];
+  const hex=col.replace("#","");
+  const rgb=[0,2,4].map(i=>parseInt(hex.substr(i,2),16)).join(",");
+  return Object.assign({rank},T[rank],{glowCol:"rgba("+rgb+","+T[rank].glow+")"});
+}
+/* أوراق مبعثرة بعشوائية كاملة (موضع وحجم وشكل ودوران وسرعة وانحراف جانبي)
+   + ألعاب نارية تنفجر وتتصاعد مع كل مرحلة */
+function achCeleFx(ct){
+  const R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.round(R(a,b)),F=n=>Math.round(n*100)/100;
+  const conf=Array.from({length:ct.conf},()=>{
+    const shape=Math.random(),w=ct.cw*R(.55,1.55);
+    const h=shape<.2?w:shape<.45?w*R(2.4,3.6):w*R(1.25,2.1);
+    const ww=shape>=.2&&shape<.45?w*.45:w;
+    return '<i style="--x:'+F(R(-2,100))+'%;--y:'+RI(-72,-8)+'px;--w:'+F(ww)+'px;--h:'+F(h)+'px;--r:'+(shape<.2?'50%':RI(0,4)+'px')+';--c:'+RI(0,360)+';--sat:'+RI(68,96)+'%;--lit:'+RI(48,68)+'%;--d:'+F(R(0,1.7))+'s;--cd:'+F(ct.cd*R(.62,1.38))+'s;--drift:'+RI(-150,150)+'px;--sway:'+RI(-78,78)+'px;--rot:'+RI(-180,180)+'deg;--spin:'+(Math.random()<.5?-1:1)*RI(360,1120)+'deg"></i>';
+  }).join("");
+  const spark=Array.from({length:ct.spark},()=>'<b style="inset-inline-start:'+F(R(2,96))+'%;top:'+RI(18,420)+'px;font-size:'+F(ct.cs*R(.65,1.45))+'px;animation-delay:'+F(R(0,1.8))+'s">✦</b>').join("");
+  const fw=Array.from({length:ct.fw||0},(_,bi)=>{
+    const hue=RI(0,360),rad=(ct.fwr||64)*R(.72,1.28),n=Math.max(8,Math.round((ct.fws||16)*R(.85,1.18)));
+    const delay=F(bi*R(.34,.52)+R(0,.3)),dur=F(R(.95,1.55));
+    const sparks=Array.from({length:n},(_,si)=>{
+      const a=(si/n)*Math.PI*2+R(-.16,.16),dist=rad*R(.5,1.08);
+      return '<s style="--dx:'+F(Math.cos(a)*dist)+'px;--dy:'+F(Math.sin(a)*dist)+'px;--ang:'+F(a*180/Math.PI+90)+'deg;--fs:'+F(R(2.4,5.2))+'px"></s>';
+    }).join("");
+    return '<u style="--fx:'+F(R(9,91))+'%;--fy:'+F(R(7,47))+'%;--fh:'+hue+';--fd:'+delay+'s;--fdur:'+dur+'s">'+sparks+'</u>';
+  }).join("");
+  return '<div class="ach-confetti" aria-hidden="true">'+conf+spark+'</div><div class="ach-fw" aria-hidden="true">'+fw+'</div>';
 }
 function achCelebrate(){
   const items=achCalc(S,new Date(),score,totalPts);
@@ -2975,12 +3086,13 @@ function achCelebrate(){
   if(!pend.length){S.achPend=[];save();return}
   const main=pend.slice().sort((a,b)=>b.level-a.level||b.badges-a.badges)[0];
   const who=achWho();
-  openSheet('<div class="ach-cele"><div class="ach-confetti" aria-hidden="true">'+Array.from({length:28},(_,i)=>'<i style="--x:'+(i*37%100)+'%;--d:'+(i%7*.13)+'s;--c:'+(i*47%360)+'"></i>').join("")+'</div>'+
-  '<h2>🎉 '+achEsc(who||achT(14))+'</h2><p>'+achEsc(achT(main.kind==="level"?16:15))+'</p>'+(main.kind==="level"?achShieldSVG(main,"cele",132):achMedalSVG(main,132))+achBadgeRow(main,"cele")+
-  '<h3>'+achEsc(achName(main.i))+'</h3><div class="ach-lvl">'+achEsc(achLevelName(main))+'</div>'+
+  const ct=achCeleTier(main);
+  openSheet('<div class="ach-cele" style="--cw:'+ct.cw+'px;--cs:'+ct.cs+'px;--cd:'+ct.cd+'s;--cg:'+ct.glowCol+'">'+achCeleFx(ct)+
+  '<h2>🎉 '+achEsc(who||achT(14))+'</h2><p>'+achEsc(achT(main.kind==="level"?16:15))+'</p><div class="ach-cele-art ach-3d">'+(main.kind==="level"?achShieldSVG(main,"cele",ct.size):achMedalSVG(main,ct.size))+'</div>'+achBadgeRow(main,"cele")+
+  '<h3>'+achEsc(achName(main.i))+'</h3><div class="ach-lvl">'+achEsc(main.level?achLevelName(main):achNum(main.badges)+' '+achT(10))+'</div>'+
   (pend.length>1?'<div class="ach-pend">'+pend.filter(x=>x.i!==main.i).map(x=>achEsc(achName(x.i))+' · '+achNum(x.badges)+' '+achEsc(achT(10))).join("<br>")+'</div>':"")+
   '<button class="btn" id="achshare">'+achEsc(achT(13))+'</button><button class="btn g" id="achclose">'+achEsc(achT(17))+'</button></div>');
-  if(navigator.vibrate)navigator.vibrate([60,50,60,50,160]);
+  if(navigator.vibrate)navigator.vibrate(matchMedia("(prefers-reduced-motion: reduce)").matches?30:ct.vib);
   $("sheet").onclick=ev=>{
     if(ev.target.closest("#achshare")){achShare(main);return}
     if(ev.target.closest("#achclose")){S.achPend=[];save();closeSheet()}
@@ -2992,66 +3104,165 @@ function achWho(){
 }
 async function achShare(item){
   const title=achT(0)+" — "+achName(item.i);
-  const who=achWho();
-  const text=(who||achT(14))+"\n🏆 "+achName(item.i)+" · "+achLevelName(item)+"\n"+qT("ميقات","Meeqat")+" — https://play.google.com/store/apps/details?id=com.murhaf.meeqat";
+  /* نص المشاركة بلا اسم الشخص وعمره (يبقيان في صورة المشاركة فقط) */
+  const text="🏆 "+qT("إنجازي في ميقات","My achievement in Meeqat")+"\n"+(item.kind?achT(item.kind==="level"?16:15)+": ":"")+"«"+achName(item.i)+"» · "+(item.level?achLevelName(item):achNum(item.badges)+" "+achT(10))+"\n"+qT("الالتزام بالصلاة أجمل مع التحفيز والمتابعة 🤲 حمّل ميقات وابدأ إنجازاتك:","Staying committed to prayer is easier with motivation and follow-up 🤲 Download Meeqat and start your achievements:")+"\nhttps://play.google.com/store/apps/details?id=com.murhaf.meeqat";
+  let blob=null;
+  try{blob=await achPng(item)}catch(e){}
+  /* نفس طريقة مشاركة التقارير اليومي والأسبوعي والشهري: في تطبيق أندرويد نافذة المشاركة الأصلية عبر shareImage، لأن navigator.share غير متاح داخل WebView؛ عند الفشل أو في APK قديم يكمل المسار المعتاد */
+  if(blob&&typeof NATIVE_AD!="undefined"&&NATIVE_AD&&typeof NATIVE_AD.shareImage=="function"){
+    try{
+      const b64=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result||"").split(",")[1]||"");fr.onerror=()=>rej(fr.error);fr.readAsDataURL(blob)});
+      if(b64){await NATIVE_AD.shareImage({name:"meeqat-achievement.png",data:b64,title,text});return}
+    }catch(e){}
+  }
   try{
-    const blob=await achPng(item);
-    const file=new File([blob],"meeqat-achievement.png",{type:"image/png"});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({title,text,files:[file]});return}
+    if(blob&&navigator.canShare&&typeof File=="function"){
+      const file=new File([blob],"meeqat-achievement.png",{type:"image/png"});
+      if(navigator.canShare({files:[file]})){await navigator.share({title,text,files:[file]});return}
+    }
     if(navigator.share){await navigator.share({title,text});return}
-    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="meeqat-achievement.png";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
-  }catch(e){if(e&&e.name==="AbortError")return;try{await navigator.clipboard.writeText(text);bkToast(qT("✓ تم نسخ التقرير، الصقه حيث تشاء","✓ Report copied — paste it anywhere"))}catch(_){bkToast(qT("تعذّرت المشاركة","Sharing failed"))}}
+  }catch(e){if(e&&e.name==="AbortError")return}
+  try{await navigator.clipboard.writeText(text);bkToast(qT("✓ تم نسخ نص الإنجاز، الصقه حيث تشاء","✓ Achievement text copied — paste it anywhere"));return}catch(e){}
+  try{const ta=document.createElement("textarea");ta.value=text;ta.style.cssText="position:fixed;opacity:0";document.body.appendChild(ta);ta.select();const ok=document.execCommand("copy");ta.remove();if(ok){bkToast(qT("✓ تم نسخ نص الإنجاز، الصقه حيث تشاء","✓ Achievement text copied — paste it anywhere"));return}}catch(e){}
+  if(blob){try{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="meeqat-achievement.png";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);bkToast(qT("✓ تم حفظ صورة الإنجاز","✓ Achievement image saved"));return}catch(e){}}
+  bkToast(qT("تعذّرت المشاركة","Could not share"));
 }
 function achPng(item){
   return new Promise(resolve=>{
     const W=1080,H=1350,cv=document.createElement("canvas");cv.width=W;cv.height=H;
     const x=cv.getContext("2d"),rtl=LANG_RTL;
-    const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"#0b5d49");g.addColorStop(1,"#03241c");x.fillStyle=g;x.fillRect(0,0,W,H);
-    x.strokeStyle="rgba(227,192,122,.65)";x.lineWidth=4;x.strokeRect(36,36,W-72,H-72);
-    const cols=[["#f7f9f8","#d9e0dc"],["#e8b07d","#6f3d16"],["#f4f7fa","#64707c"],["#ffe9a8","#9a741f"],["#e0f2fe","#0369a1"],["#a7f3d0","#065f46"]];
-    const c=cols[item.level]||cols[0],tc=cols[item.level<5?item.level+1:5],sg=x.createLinearGradient(0,180,0,760);sg.addColorStop(0,c[0]);sg.addColorStop(1,c[1]);
+    /* صورة مشاركة فاخرة ثلاثية الأبعاد: خلفية خضراء غنية متدرجة، زخارف نجمية إسلامية خفيفة،
+       إضاءة ذهبية خلف الدرع/الوسام، وإطار ذهبي مزدوج بأركان مزخرفة */
+    const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,"#0e6b52");g.addColorStop(.45,"#07402f");g.addColorStop(1,"#021a13");x.fillStyle=g;x.fillRect(0,0,W,H);
+    const glow=(gx,gy,gr,col)=>{const rg=x.createRadialGradient(gx,gy,10,gx,gy,gr);rg.addColorStop(0,col);rg.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=rg;x.fillRect(gx-gr,gy-gr,gr*2,gr*2)};
+    glow(540,520,560,"rgba(227,192,122,.34)");glow(90,120,420,"rgba(52,211,153,.20)");glow(990,1240,460,"rgba(227,192,122,.16)");
+    /* زخرفة نجوم ثمانية خفيفة منتشرة على الخلفية */
+    x.save();x.strokeStyle="rgba(227,192,122,.10)";x.lineWidth=2;
+    for(let ry=0;ry<9;ry++)for(let rx=0;rx<7;rx++){const px=90+rx*150+(ry%2?75:0),py=95+ry*150;x.save();x.translate(px,py);x.rotate(Math.PI/8);x.strokeRect(-26,-26,52,52);x.rotate(Math.PI/4);x.strokeRect(-26,-26,52,52);x.restore()}
+    x.restore();
+    /* تعتيم الحواف (vignette) وإضاءة علوية لعمق البطاقة */
+    const vg=x.createRadialGradient(540,600,430,540,640,980);vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,0,.42)");x.fillStyle=vg;x.fillRect(0,0,W,H);
+    const tl=x.createLinearGradient(0,0,0,520);tl.addColorStop(0,"rgba(255,240,190,.14)");tl.addColorStop(1,"rgba(255,240,190,0)");x.fillStyle=tl;x.fillRect(0,0,W,520);
+    /* هالة وأشعة ذهبية خفيفة خلف الدرع/الوسام */
+    x.save();x.translate(540,520);
+    for(let i=0;i<24;i++){x.save();x.rotate(i*Math.PI/12);x.fillStyle=i%2?"rgba(227,192,122,.055)":"rgba(255,240,190,.028)";x.beginPath();x.moveTo(0,0);x.arc(0,0,430,-.055,.055);x.closePath();x.fill();x.restore()}
+    [392,352].forEach((r,i)=>{x.beginPath();x.arc(0,0,r,0,7);x.strokeStyle=i?"rgba(227,192,122,.20)":"rgba(227,192,122,.38)";x.lineWidth=i?2:3;x.stroke()});
+    x.restore();
+    /* ظل أرضي تحت الدرع/الوسام */
+    x.save();x.translate(548,872);x.scale(1,.16);const sh=x.createRadialGradient(0,0,10,0,0,310);sh.addColorStop(0,"rgba(0,0,0,.52)");sh.addColorStop(.55,"rgba(0,0,0,.30)");sh.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=sh;x.beginPath();x.arc(0,0,310,0,7);x.fill();x.restore();
+    x.save();x.translate(544,862);x.scale(1,.13);const sh2=x.createRadialGradient(0,0,8,0,0,205);sh2.addColorStop(0,"rgba(0,0,0,.55)");sh2.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=sh2;x.beginPath();x.arc(0,0,205,0,7);x.fill();x.restore();
+    /* إطار ذهبي مزدوج متدرج بأركان مزخرفة وجواهر معيّنة */
+    const rr=(a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
+    const fg=x.createLinearGradient(0,0,W,H);fg.addColorStop(0,"#ffe9a8");fg.addColorStop(.5,"#c9a24d");fg.addColorStop(1,"#8a6a24");
+    x.strokeStyle="rgba(0,0,0,.38)";x.lineWidth=7;rr(37,40,W-60,H-60,42);x.stroke();
+    x.strokeStyle=fg;x.lineWidth=7;rr(30,30,W-60,H-60,42);x.stroke();
+    x.strokeStyle="rgba(255,246,214,.55)";x.lineWidth=2;rr(35,35,W-70,H-70,38);x.stroke();
+    x.strokeStyle="rgba(227,192,122,.55)";x.lineWidth=2.5;rr(52,52,W-104,H-104,32);x.stroke();
+    const corner=(cx,cy,sx,sy)=>{x.save();x.translate(cx,cy);x.scale(sx,sy);x.strokeStyle="#e3c07a";x.lineWidth=5;x.lineCap="round";x.beginPath();x.moveTo(0,86);x.lineTo(0,26);x.quadraticCurveTo(0,0,26,0);x.lineTo(86,0);x.stroke();x.lineWidth=2.5;x.beginPath();x.moveTo(16,86);x.lineTo(16,40);x.quadraticCurveTo(16,16,40,16);x.lineTo(86,16);x.stroke();x.fillStyle="#ffe9a8";x.save();x.translate(30,30);x.rotate(Math.PI/4);x.fillRect(-10,-10,20,20);x.restore();x.restore()};
+    corner(58,58,1,1);corner(W-58,58,-1,1);corner(58,H-58,1,-1);corner(W-58,H-58,-1,-1);
+    /* بريق نجوم ذهبية متناثرة بمواضع ثابتة */
+    x.fillStyle="rgba(255,233,168,.85)";x.textAlign="center";
+    [[150,210,30],[930,190,24],[120,620,22],[960,660,28],[190,1080,24],[900,1060,30],[540,84,22]].forEach(q=>{x.font=q[2]+"px system-ui,sans-serif";x.fillText("✦",q[0],q[1])});
+    /* ألوان الدرع في صورة المشاركة هي ألوانه في التطبيق نفسها (achShieldPaint/ACH_COLS) */
+    const paint=achShieldPaint(item);
     x.textAlign="center";x.direction=rtl?"rtl":"ltr";
     if(item.kind==="badge"||(!item.level&&item.badges>0)){
       /* إنجاز وسام (أو درع لم يكتمل بناؤه بعد): صورة الوسام المدوّر بريبانته فقط دون الدرع إطلاقاً، بلون مرحلته */
       const mc=ACH_COLS[achBadgeLv(item.badges||1)],MX=v=>540+(v-50)*6,MY=v=>170+v*6;
       const ribbon=(pts,fill)=>{x.beginPath();pts.forEach((pt,i)=>i?x.lineTo(MX(pt[0]),MY(pt[1])):x.moveTo(MX(pt[0]),MY(pt[1])));x.closePath();x.fillStyle=fill;x.fill()};
-      ribbon([[36,58],[22,104],[38,94],[46,108],[52,66]],mc[2]);
-      ribbon([[64,58],[78,104],[62,94],[54,108],[48,66]],mc[1]);
-      const mg=x.createLinearGradient(0,MY(6),0,MY(74));mg.addColorStop(0,mc[0]);mg.addColorStop(.55,mc[1]);mg.addColorStop(1,mc[2]);
+      /* ظل الريبانة المسقط وطيّاتها بتدرج يعطيها عمقاً، بألوان مرحلتها نفسها */
+      x.save();x.translate(16,20);ribbon([[36,58],[22,104],[38,94],[46,108],[52,66]],"rgba(0,0,0,.32)");ribbon([[64,58],[78,104],[62,94],[54,108],[48,66]],"rgba(0,0,0,.32)");x.restore();
+      const rg1=x.createLinearGradient(MX(22),0,MX(52),0);rg1.addColorStop(0,mc[2]);rg1.addColorStop(.55,mc[1]);rg1.addColorStop(1,mc[2]);
+      ribbon([[36,58],[22,104],[38,94],[46,108],[52,66]],rg1);
+      const rg2=x.createLinearGradient(MX(48),0,MX(78),0);rg2.addColorStop(0,mc[2]);rg2.addColorStop(.45,mc[1]);rg2.addColorStop(1,mc[2]);
+      ribbon([[64,58],[78,104],[62,94],[54,108],[48,66]],rg2);
+      /* عمق العملة: طبقات متراجعة للأسفل يميناً بحافة داكنة، والوجه الأمامي بنفس موضعه وحجمه */
+      for(let d=12;d>=1;d--){x.beginPath();x.arc(540+d*1.7,MY(40)+d*2.1,204,0,7);x.fillStyle=mc[2];x.fill();x.fillStyle="rgba(0,0,0,"+(0.10+0.30*d/12).toFixed(3)+")";x.fill()}
+      const mg=x.createLinearGradient(380,MY(6),700,MY(74));mg.addColorStop(0,mc[0]);mg.addColorStop(.55,mc[1]);mg.addColorStop(1,mc[2]);
       x.beginPath();x.arc(540,MY(40),204,0,7);x.fillStyle=mg;x.fill();x.strokeStyle=mc[2];x.lineWidth=24;x.stroke();
-      x.beginPath();x.arc(540,MY(40),156,0,7);x.globalAlpha=.45;x.fillStyle=mc[0];x.fill();x.globalAlpha=1;x.strokeStyle="rgba(255,255,255,.7)";x.lineWidth=14;x.stroke();
-      x.font="180px system-ui,sans-serif";x.fillText(item.icon,540,MY(53));
+      /* وجه محدّب: إضاءة شعاعية من أعلى اليسار، ظل أسفل اليمين، وبريق بيضوي */
+      x.save();x.beginPath();x.arc(540,MY(40),204,0,7);x.clip();
+      const dome=x.createRadialGradient(455,MY(40)-95,30,540,MY(40),330);dome.addColorStop(0,"rgba(255,255,255,.55)");dome.addColorStop(.38,"rgba(255,255,255,.10)");dome.addColorStop(.72,"rgba(0,0,0,0)");dome.addColorStop(1,"rgba(0,0,0,.34)");x.fillStyle=dome;x.fillRect(330,MY(2),420,460);
+      x.save();x.translate(462,MY(40)-104);x.rotate(-.55);x.scale(1,.42);const sp=x.createRadialGradient(0,0,4,0,0,105);sp.addColorStop(0,"rgba(255,255,255,.50)");sp.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=sp;x.beginPath();x.arc(0,0,105,0,7);x.fill();x.restore();
+      x.restore();
+      const ig=x.createRadialGradient(480,MY(40)-60,20,540,MY(40),195);ig.addColorStop(0,mc[0]);ig.addColorStop(.6,mc[1]);ig.addColorStop(1,mc[2]);
+      x.beginPath();x.arc(540,MY(40),156,0,7);x.globalAlpha=.45;x.fillStyle=ig;x.fill();x.globalAlpha=1;x.strokeStyle="rgba(255,255,255,.7)";x.lineWidth=14;x.stroke();
+      /* حافة مضيئة في الأعلى ومظلّلة في الأسفل */
+      x.lineCap="round";x.beginPath();x.arc(540,MY(40),196,Math.PI*1.08,Math.PI*1.72);x.strokeStyle="rgba(255,255,255,.65)";x.lineWidth=9;x.stroke();
+      x.beginPath();x.arc(540,MY(40),196,Math.PI*.12,Math.PI*.78);x.strokeStyle="rgba(0,0,0,.28)";x.stroke();
+      x.save();x.shadowColor="rgba(0,0,0,.45)";x.shadowBlur=10;x.shadowOffsetY=7;x.font="180px system-ui,sans-serif";x.fillText(item.icon,540,MY(53));x.restore();
     }else{
-    const shieldPath=()=>{x.beginPath();x.moveTo(540,170);x.lineTo(820,260);x.lineTo(820,520);x.bezierCurveTo(820,690,700,790,540,860);x.bezierCurveTo(380,790,260,690,260,520);x.lineTo(260,260);x.closePath()};
-    /* التقدم دائري متل الساعة: قطاع من الأعلى باتجاه عقارب الساعة */
+    /* الدرع في صورة المشاركة مطابق تماماً لدرع التطبيق (achShieldSVG): نفس مسار
+       viewBox ‏100×112 ونفس التدرج ثلاثي الوقفات والتقدم الدائري كالساعة والشعار
+       والنجوم والإطار الداخلي واللمعة والقفل، مرسوماً بـPath2D بتحويل قياس فقط */
+    const shieldD='M50 4 L88 16 V52 C88 78 72 96 50 108 C28 96 12 78 12 52 V16 Z';
+    const innerD='M50 11 L81 21 V52 C81 73 68 88 50 99 C32 88 19 73 19 52 V21 Z';
     const pct=achFillPct(item);
-    const sectorPath=()=>{x.beginPath();x.moveTo(540,515);x.arc(540,515,560,-Math.PI/2,-Math.PI/2+pct/100*Math.PI*2,false);x.closePath()};
-    shieldPath();x.fillStyle=sg;x.fill();
-    if(pct>0){x.save();shieldPath();x.clip();const tg=x.createLinearGradient(0,180,0,760);tg.addColorStop(0,tc[0]);tg.addColorStop(1,tc[1]);x.fillStyle=tg;sectorPath();x.fill();x.restore()}
-    shieldPath();x.strokeStyle=item.level?"rgba(255,255,255,.8)":"rgba(255,255,255,.45)";x.lineWidth=6;x.stroke();
-    x.font="190px system-ui,sans-serif";
-    if(item.level){x.fillText(item.icon,540,560)}
+    const cx=50,cy=56,r=90,a0=-Math.PI/2,a1=a0+pct/100*Math.PI*2;
+    const sx=(cx+r*Math.cos(a0)).toFixed(2),sy=(cy+r*Math.sin(a0)).toFixed(2);
+    const ex=(cx+r*Math.cos(a1)).toFixed(2),ey=(cy+r*Math.sin(a1)).toFixed(2);
+    const sectorD=pct>=100?'M0 0 H100 V112 H0 Z':'M'+cx+' '+cy+' L'+sx+' '+sy+' A'+r+' '+r+' 0 '+(pct>50?1:0)+' 1 '+ex+' '+ey+' Z';
+    const shieldP=new Path2D(shieldD),innerP=new Path2D(innerD),sectorP=new Path2D(sectorD);
+    const grad=cols=>{const gr=x.createLinearGradient(0,4,0,108);gr.addColorStop(0,cols[0]);gr.addColorStop(.55,cols[1]);gr.addColorStop(1,cols[2]);return gr};
+    x.save();x.translate(240,175);x.scale(6,6);
+    /* عمق ثلاثي الأبعاد: ظل مسقط وطبقات متراجعة للأسفل يميناً بحافة داكنة،
+       والوجه الأمامي بنفس مسار الدرع المطابق وموضعه وحجمه دون أي تشويه */
+    x.save();x.translate(5.5,7);x.fillStyle="rgba(0,0,0,.30)";x.fill(shieldP);x.restore();
+    for(let d=12;d>=1;d--){x.save();x.translate(d*.28,d*.36);x.fillStyle=item.level?paint.base[2]:"rgba(148,175,166,.35)";x.fill(shieldP);if(item.level){x.fillStyle="rgba(0,0,0,"+(0.08+0.34*d/12).toFixed(3)+")";x.fill(shieldP)}x.restore()}
+    x.fillStyle=grad(paint.base);x.fill(shieldP);
+    x.strokeStyle=paint.outer;x.lineWidth=2;x.stroke(shieldP);
+    if(pct>0){x.save();x.clip(shieldP);x.clip(sectorP);x.fillStyle=grad(paint.target);x.fillRect(0,0,100,112);x.restore()}
+    if(paint.shine){x.fillStyle=paint.shine;x.fill(new Path2D('M28 24 L46 16 L34 78 L24 62 Z'))}
+    /* إضاءة محدّبة: نور من أعلى اليسار وظل أسفل اليمين وبريق بيضوي، مقصوصة على الدرع */
+    x.save();x.clip(shieldP);
+    const dome=x.createRadialGradient(32,26,4,50,56,78);dome.addColorStop(0,item.level?"rgba(255,255,255,.34)":"rgba(255,255,255,.16)");dome.addColorStop(.42,"rgba(255,255,255,.06)");dome.addColorStop(.74,"rgba(0,0,0,0)");dome.addColorStop(1,item.level?"rgba(0,0,0,.30)":"rgba(0,0,0,.10)");x.fillStyle=dome;x.fillRect(0,0,100,112);
+    x.save();x.translate(34,28);x.rotate(-.5);x.scale(1,.45);const sp=x.createRadialGradient(0,0,2,0,0,26);sp.addColorStop(0,"rgba(255,255,255,.42)");sp.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=sp;x.beginPath();x.arc(0,0,26,0,7);x.fill();x.restore();
+    x.restore();
+    x.strokeStyle=paint.inner;x.lineWidth=1.6;x.stroke(innerP);
+    /* إطار داخلي محفور: ظل أسفله وخط نور فوقه */
+    x.save();x.translate(0,.7);x.strokeStyle="rgba(0,0,0,.22)";x.lineWidth=1.2;x.stroke(innerP);x.restore();
+    x.strokeStyle="rgba(255,255,255,.38)";x.lineWidth=.9;x.stroke(innerP);
+    x.textAlign="center";x.font="34px system-ui,sans-serif";
+    if(item.level){x.save();x.shadowColor="rgba(0,0,0,.45)";x.shadowBlur=2.2;x.shadowOffsetY=1.1;x.fillText(item.icon,50,63);x.restore()}
     else{/* شعار الدرع غير المفعّل فاهٍ، ويتلوّن داخل قطاع التقدم فقط */
-      x.save();x.globalAlpha=.16;try{x.filter="grayscale(1)"}catch(e){}x.fillText(item.icon,540,560);x.restore();
-      if(pct>0){x.save();shieldPath();x.clip();sectorPath();x.clip();x.fillText(item.icon,540,560);x.restore()}}
-    if(item.level){x.fillStyle="#fff";x.font="54px system-ui,sans-serif";x.fillText("★".repeat(item.level),540,700)}
+      x.save();x.globalAlpha=.16;try{x.filter="grayscale(1)"}catch(e){}x.fillText(item.icon,50,63);x.restore();
+      if(pct>0){x.save();x.clip(sectorP);x.fillText(item.icon,50,63);x.restore()}}
+    if(item.level){const sl=achStarLayout(item.level);x.save();x.clip(shieldP);x.shadowColor="rgba(0,0,0,.45)";x.shadowBlur=1.4;x.shadowOffsetY=.8;x.fillStyle="#fff";x.font=sl.f+"px system-ui,sans-serif";sl.ys.forEach((sy,si)=>x.fillText("★",50+(si-(item.level-1)/2)*sl.sp,sy));x.restore()}
+    if(!item.badges){x.save();x.globalAlpha=.25;try{x.filter="grayscale(1)"}catch(e){}x.font="15px system-ui,sans-serif";x.fillText("🔒",50,94);x.restore()}
+    x.restore();
     }
     /* الاسم والعمر في الأعلى بدل «إنجاز جديد»، وإن غابا معاً تبقى العبارة */
     const who=achWho();
-    x.fillStyle="#e3c07a";x.font="700 46px Tajawal,system-ui,sans-serif";x.fillText(who||achT(14),540,120);
+    const fit=(t,px,wt,max)=>{let f=px;do{x.font=wt+" "+f+"px Tajawal,system-ui,sans-serif";f-=2}while(x.measureText(t).width>max&&f>20);return f+2};
+    x.fillStyle="#ffe9a8";fit(who||achT(14),50,"700",820);x.fillText(who||achT(14),540,122);
+    /* فاصل زخرفي تحت الاسم: خطان ذهبيان ومعيّن في الوسط */
+    x.strokeStyle="rgba(227,192,122,.8)";x.lineWidth=3;x.lineCap="round";
+    x.beginPath();x.moveTo(300,158);x.lineTo(500,158);x.moveTo(580,158);x.lineTo(780,158);x.stroke();
+    x.save();x.translate(540,158);x.rotate(Math.PI/4);x.fillStyle="#e3c07a";x.fillRect(-9,-9,18,18);x.restore();
     /* أوسمة المرحلة الجارية فقط مدوّرة بريبانة، والأوسمة التي صنعت الدرع مخفية */
     const bst=achStageBadges(item.badges),bn=bst.count;
     if(bn){const rows=bn<=20?1:2,perRow=Math.ceil(bn/rows),ms=Math.max(4,Math.min(52,Math.floor(880/perRow),rows>1?32:52)),mh=Math.round(ms*1.12);
       for(let bi=0;bi<bn;bi++){const row=Math.floor(bi/perRow),col=bi%perRow,inRow=Math.min(perRow,bn-row*perRow);
         const mx=540-(inRow*ms)/2+col*ms+ms/2,my=878+row*mh,bc=ACH_COLS[achBadgeLv(bst.start+bi)];
-        x.fillStyle=bc[1];x.beginPath();x.moveTo(mx-ms*.14,my+ms*.18);x.lineTo(mx-ms*.28,my+mh*.95);x.lineTo(mx-ms*.1,my+mh*.82);x.lineTo(mx-ms*.02,my+mh);x.lineTo(mx+ms*.03,my+ms*.25);x.closePath();x.fill();
+        x.save();x.translate(mx+3,my+mh*.92);x.scale(1,.28);x.beginPath();x.arc(0,0,ms*.34,0,7);x.fillStyle="rgba(0,0,0,.30)";x.fill();x.restore();
+        x.fillStyle=bc[2];x.beginPath();x.moveTo(mx-ms*.14,my+ms*.18);x.lineTo(mx-ms*.28,my+mh*.95);x.lineTo(mx-ms*.1,my+mh*.82);x.lineTo(mx-ms*.02,my+mh);x.lineTo(mx+ms*.03,my+ms*.25);x.closePath();x.fill();
         x.beginPath();x.moveTo(mx+ms*.14,my+ms*.18);x.lineTo(mx+ms*.28,my+mh*.95);x.lineTo(mx+ms*.1,my+mh*.82);x.lineTo(mx+ms*.02,my+mh);x.lineTo(mx-ms*.03,my+ms*.25);x.closePath();x.fill();
-        x.beginPath();x.arc(mx,my+ms*.36,ms*.34,0,7);x.fillStyle=bc[0];x.fill();x.strokeStyle=bc[1];x.lineWidth=3;x.stroke();
+        x.beginPath();x.arc(mx+2.5,my+ms*.36+3,ms*.34,0,7);x.fillStyle=bc[2];x.fill();
+        x.beginPath();x.arc(mx,my+ms*.36,ms*.34,0,7);x.fillStyle=bc[1];x.fill();x.strokeStyle=bc[2];x.lineWidth=3;x.stroke();
+        x.beginPath();x.arc(mx,my+ms*.36,ms*.29,Math.PI*1.1,Math.PI*1.65);x.strokeStyle="rgba(255,255,255,.65)";x.lineWidth=2;x.stroke();
         x.font=Math.round(ms*.34)+"px system-ui,sans-serif";x.fillText(item.icon,mx,my+ms*.49);}}
-    /* صورة المشاركة بلا عدد أوسمة وبلا وصف/شرط الدرع */
-    x.fillStyle="#fff";x.font="700 72px Tajawal,system-ui,sans-serif";x.fillText(achName(item.i),540,1040);
-    x.fillStyle="#e3c07a";x.font="700 48px Tajawal,system-ui,sans-serif";x.fillText(achLevelName(item),540,1120);
-    x.fillStyle="#e3c07a";x.font="700 42px Tajawal,system-ui,sans-serif";x.fillText(qT("ميقات","Meeqat"),540,1285);
+    /* لوحة الاسم: اسم الدرع ومستواه، وفي مرحلة الوسام (قبل اكتمال الدرع) عدد
+       الأوسمة المنجزة بدل المستوى؛ وبلا وصف/شرط الدرع في صورة المشاركة */
+    x.fillStyle="rgba(0,0,0,.38)";rr(158,984,780,196,34);x.fill();
+    x.fillStyle="rgba(2,26,19,.55)";rr(150,972,780,196,34);x.fill();
+    x.strokeStyle="rgba(227,192,122,.65)";x.lineWidth=3;rr(150,972,780,196,34);x.stroke();
+    x.strokeStyle="rgba(255,246,214,.35)";x.lineWidth=2;x.beginPath();x.moveTo(196,976);x.lineTo(884,976);x.stroke();
+    x.fillStyle="#fff";fit(achName(item.i),74,"700",720);x.fillText(achName(item.i),540,1046);
+    x.fillStyle="#ffe9a8";fit(item.level?achLevelName(item):achNum(item.badges)+" "+achT(10),52,"700",720);
+    x.fillText(item.level?achLevelName(item):achNum(item.badges)+" "+achT(10),540,1126);
+    x.strokeStyle="rgba(227,192,122,.7)";x.lineWidth=2.5;
+    x.beginPath();x.moveTo(330,1248);x.lineTo(462,1248);x.moveTo(618,1248);x.lineTo(750,1248);x.stroke();
+    x.fillStyle="#e3c07a";x.font="700 44px Tajawal,system-ui,sans-serif";x.fillText(qT("ميقات","Meeqat"),540,1252);
     cv.toBlob(b=>resolve(b),"image/png");
   });
 }
@@ -3066,20 +3277,24 @@ function achOpen(detail,keepScroll){
   if(detail!==undefined&&!visible.some(x=>x.i===detail))detail=undefined;
   const prevDetail=ACH_DETAIL;ACH_DETAIL=detail;
   const _fb=page.querySelector(".fs-b"),_st=keepScroll&&_fb?_fb.scrollTop:0;
-  let body="";
+  let body="",sumHtml="";
   if(detail!==undefined&&items[detail]){
     const it=items[detail];
-    body='<button class="btn g ach-back" id="achback">‹ '+achEsc(achT(18))+'</button><div class="ach-detail">'+achShieldSVG(it,"detail",150)+achBadgeRow(it,"detail")+
-    '<h3>'+achEsc(achName(it.i))+'</h3><div class="ach-lvl">'+achEsc(achLevelName(it))+'</div>'+
+    body='<div class="ach-detail"><button type="button" class="btn g ach-back" id="achback">‹ '+achEsc(achT(18))+'</button>'+'<span class="ach-3d">'+achShieldSVG(it,"detail",150)+'</span>'+achBadgeRow(it,"detail")+
+    '<h3>'+achEsc(achName(it.i))+'</h3><div class="ach-lvl">'+achEsc(it.level?achLevelName(it):(it.badges?achNum(it.badges)+' '+achT(10):achLevelName(it)))+'</div>'+
     '<p>'+achEsc(achDesc(it.i))+'</p>'+
     '<div class="ach-stat"><span>'+achEsc(achT(22))+'</span><b>'+achNum(it.prog)+' / '+achNum(it.per)+'</b></div>'+
     '<div class="ach-stat"><span>'+achEsc(achT(21))+'</span><b>'+(it.next?achNum(it.badges)+' / '+achNum(it.next)+' '+achEsc(achT(10)):achEsc(achT(12)))+'</b></div>'+
     '<div class="ach-bar"><i style="width:'+achProgressPct(it)+'%"></i></div>'+
     (it.next?'<div class="ach-next">'+achEsc(achT(11))+': '+achEsc(achShieldName(it.level+1))+' · '+achNum(it.next-it.badges)+' '+achEsc(achT(10))+'</div>':'<div class="ach-next">👑 '+achEsc(achT(12))+'</div>')+
-    '<button class="btn" id="achshare">'+achEsc(achT(13))+'</button></div>';
+    /* المشاركة مفعّلة في مرحلة الوسام أيضاً (قبل اكتمال الدرع) ما دام فيها
+       أوسمة منجزة، وتكون بصورة وسام لا درع ويظهر فيها عدد الأوسمة؛
+       والدرع الصفري بلا أوسمة لا مشاركة فيه */
+    (it.badges>0?'<button class="btn" id="achshare">'+achEsc(achT(13))+'</button>':'')+'</div>';
   }else{
-    body='<div class="ach-sum"><div><span class="ach-sum-t">🛡️ '+achEsc(achT(20))+' · '+achNum(br.shields.reduce((a,n)=>a+n,0))+'</span><div class="ach-break">'+achTypeRows(br.shields)+'</div></div><div><span class="ach-sum-t">🎖️ '+achEsc(achT(19))+' · '+achNum(br.badges.reduce((a,n)=>a+n,0))+'</span><div class="ach-break">'+achTypeRows(br.badges)+'</div></div></div>'+
-    '<details class="ach-info"><summary>ℹ️ '+achEsc(achT(2))+'</summary><p>'+achEsc(achT(3))+'</p><p>'+achEsc(achShieldInfo())+'</p><p>'+achEsc(achExcuseInfo())+'</p><p>'+achEsc(achT(24))+'</p>'+
+    /* بطاقتا المجموع بنفس سطر العنوان، والضغط عليهما يفتح تفاصيلهما بنافذة خاصة */
+    sumHtml='<div class="ach-sum"><button type="button" class="ach-sum-card" data-ach-sum="shields" aria-haspopup="dialog"><span class="ach-sum-t">🛡️ '+achEsc(achT(20))+'</span><span class="ach-sum-num">'+achNum(br.shields.reduce((a,n)=>a+n,0))+'<span class="ach-sum-more">▾</span></span></button><button type="button" class="ach-sum-card" data-ach-sum="badges" aria-haspopup="dialog"><span class="ach-sum-t">🎖️ '+achEsc(achT(19))+'</span><span class="ach-sum-num">'+achNum(br.badges.reduce((a,n)=>a+n,0))+'<span class="ach-sum-more">▾</span></span></button></div>';
+    body='<details class="ach-info"><summary>ℹ️ '+achEsc(achT(2))+'</summary><p>'+achEsc(achT(3))+'</p><p>'+achEsc(achShieldInfo())+'</p><p>'+achEsc(achExcuseInfo())+'</p><p>'+achEsc(achT(24))+'</p>'+
     '<div class="ach-levels">'+[1,2,3,4,5].map(lv=>'<span class="ach-chip lv'+lv+'">'+achEsc(achShieldName(lv))+' · '+ACH_LEVELS[lv]+'</span>').join("")+'</div>'+
     '<p>'+achEsc(achT(23))+' '+achEsc(achT(25+0))+'</p></details>'+
     '<div class="ach-grid">'+achSorted(visible).map(it=>'<button type="button" class="ach-card'+(it.badges?"":" locked")+'" data-ach="'+it.i+'">'+achShieldSVG(it,"g"+it.i,82)+achBadgeRow(it,"grid")+
@@ -3088,11 +3303,12 @@ function achOpen(detail,keepScroll){
       '<small>'+(it.next?achEsc(achT(11))+': '+achNum(it.badges)+'/'+achNum(it.next):'👑 '+achEsc(achT(12)))+'</small></button>').join("")+'</div>';
   }
   activatePage("achievements");
-  page.innerHTML='<div class="fs-h"><div class="fs-in"><h2 class="hx"><span>🏆 '+achEsc(achT(0))+'</span></h2><div class="s" style="margin:0">'+achEsc(achT(1))+'</div></div></div><div class="fs-b"><div class="fs-in">'+body+'</div></div>';
+  page.innerHTML='<div class="fs-h"><div class="fs-in"><div class="ach-head"><div class="ach-head-t"><h2 class="hx"><span>🏆 '+achEsc(achT(0))+'</span></h2><div class="s" style="margin:0">'+achEsc(achT(1))+'</div></div>'+sumHtml+'</div></div></div><div class="fs-b"><div class="fs-in">'+body+'</div></div>';
   const _nb=page.querySelector(".fs-b");if(_nb)_nb.scrollTop=_st;
   page.onclick=ev=>{
     if(ev.target.closest("#achback")){achOpen();return}
-    if(ev.target.closest("#achshare")&&detail!==undefined){achShare(items[detail]);return}
+    if(ev.target.closest("#achshare")&&detail!==undefined&&items[detail]&&items[detail].badges>0){achShare(items[detail]);return}
+    const sm=ev.target.closest("[data-ach-sum]");if(sm){achSumOpen(sm.dataset.achSum,br);return}
     const c=ev.target.closest("[data-ach]");if(c)achOpen(+c.dataset.ach);
   };
   if(!keepScroll&&detail!==prevDetail)histPush({meeqatPage:"achievements",achDetail:detail===undefined?null:detail});
