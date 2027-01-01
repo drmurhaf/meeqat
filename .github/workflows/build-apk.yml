@@ -266,6 +266,8 @@ jobs:
                               in.putExtra("title", o.optString("title"));
                               in.putExtra("body", o.optString("body"));
                               in.putExtra("vol", (float) o.optDouble("vol", 1.0));
+                              in.putExtra("wasila", o.optBoolean("wasila", true));
+                              in.putExtra("wasilaSnd", o.optBoolean("wasilaSnd", true));
                               PendingIntent pi = PendingIntent.getBroadcast(c, code, in, flags());
                               if ("adhan".equals(kind)) {
                                   PendingIntent show = PendingIntent.getActivity(c, code, new Intent(c, MainActivity.class), flags());
@@ -392,6 +394,9 @@ jobs:
               private boolean flipArmed = false;
               private long faceDownSince = 0;
               private float vol = 1f;
+              private boolean wasila = true;
+              private boolean wasilaSnd = true;
+              private boolean inWasila = false;
 
               @Override
               public IBinder onBind(Intent intent) {
@@ -434,6 +439,9 @@ jobs:
                   if (kind.isEmpty()) kind = "adhan";
                   if (title.isEmpty()) title = "حان وقت صلاة " + name;
                   boolean isAdhan = "adhan".equals(kind);
+                  wasila = i.getBooleanExtra("wasila", true);
+                  wasilaSnd = i.getBooleanExtra("wasilaSnd", true);
+                  inWasila = false;
 
                   // an alert that was still active keeps its notification in the shade
                   if (pendTitle != null) {
@@ -519,7 +527,7 @@ jobs:
                               .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                               .build());
                       int res = 0;
-                      if (sound.startsWith("a_") || sound.startsWith("p_")) {
+                      if (sound.startsWith("a_") || sound.startsWith("p_") || "wasila".equals(sound)) {
                           res = getResources().getIdentifier(sound, "raw", getPackageName());
                       }
                       java.io.File customFile = null;
@@ -539,7 +547,7 @@ jobs:
                           mp.setDataSource(this, u);
                       }
                       mp.setVolume(vol, vol);
-                      mp.setOnCompletionListener(m -> stopAll());
+                      mp.setOnCompletionListener(m -> { if ("adhan".equals(curKind) && wasila && !inWasila) startWasila(); else stopAll(); });
                       mp.setOnErrorListener((m, what, extra) -> {
                           stopAll();
                           return true;
@@ -551,6 +559,30 @@ jobs:
                   } catch (Exception e) {
                       stopAll();
                   }
+              }
+
+              private void startWasila() {
+                  inWasila = true;
+                  // full-screen notification + bring app forward so the dua window shows even locked/closed
+                  try {
+                      Intent open = new Intent(this, MainActivity.class);
+                      open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                      open.putExtra("adhan", true);
+                      int imm = Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0;
+                      PendingIntent pi = PendingIntent.getActivity(this, 13, open, PendingIntent.FLAG_UPDATE_CURRENT | imm);
+                      NotificationCompat.Builder nb = new NotificationCompat.Builder(this, CH)
+                              .setSmallIcon(R.drawable.ic_stat_meeqat).setColor(0xFF0B5D49)
+                              .setContentTitle("دعاء الوسيلة").setContentText(pendBody)
+                              .setCategory(NotificationCompat.CATEGORY_ALARM)
+                              .setPriority(NotificationCompat.PRIORITY_MAX)
+                              .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                              .setOngoing(true).setContentIntent(pi).setFullScreenIntent(pi, true);
+                      if (Build.VERSION.SDK_INT >= 29) startForeground(NID, nb.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+                      else startForeground(NID, nb.build());
+                      if (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this)) startActivity(open);
+                  } catch (Exception e) { }
+                  if (!wasilaSnd) { stopAll(); return; }
+                  play("wasila");
               }
 
               /* flip the phone face-down to silence the adhan / alert tone */
@@ -2138,7 +2170,11 @@ jobs:
           for m in re.finditer(r'"((?:a|p)_[a-z0-9_]+)":"data:audio/([a-z0-9.+-]+);base64,([A-Za-z0-9+/=]+)"',s[i:j]):
               ext={'mpeg':'mp3','mp3':'mp3','ogg':'ogg','wav':'wav','x-wav':'wav','mp4':'m4a','aac':'aac'}.get(m.group(2),'mp3')
               open('android/app/src/main/res/raw/%s.%s'%(m.group(1),ext),'wb').write(base64.b64decode(m.group(3)));n+=1
-          print('sounds extracted:',n)
+          m=re.search(r'WASILA_SND="data:audio/([a-z0-9.+-]+);base64,([A-Za-z0-9+/=]+)"',s)
+          assert m, 'wasila sound not found'
+          ext={'mpeg':'mp3','mp3':'mp3','ogg':'ogg','wav':'wav','x-wav':'wav','mp4':'m4a','aac':'aac'}.get(m.group(1),'mp3')
+          open('android/app/src/main/res/raw/wasila.'+ext,'wb').write(base64.b64decode(m.group(2)))
+          print('sounds extracted:',n,'+ wasila')
           assert n>0
           PY
       - name: Status bar notification icon (res/drawable)
