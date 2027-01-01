@@ -522,7 +522,15 @@ jobs:
                       if (sound.startsWith("a_") || sound.startsWith("p_")) {
                           res = getResources().getIdentifier(sound, "raw", getPackageName());
                       }
-                      if (res != 0) {
+                      java.io.File customFile = null;
+                      if (sound.startsWith("custom:")) {
+                          String slot = sound.substring(7).replaceAll("[^a-z]", "");
+                          java.io.File f = new java.io.File(getFilesDir(), "custom_" + slot + ".audio");
+                          if (f.exists() && f.length() > 0) customFile = f;
+                      }
+                      if (customFile != null) {
+                          mp.setDataSource(customFile.getAbsolutePath());
+                      } else if (res != 0) {
                           AssetFileDescriptor afd = getResources().openRawResourceFd(res);
                           mp.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
                           afd.close();
@@ -717,6 +725,24 @@ jobs:
                       r.put("scheduled", n);
                       r.put("exact", AdhanScheduler.canExact(getContext()));
                       call.resolve(r);
+                  } catch (Exception e) {
+                      call.reject(String.valueOf(e.getMessage()));
+                  }
+              }
+
+              @PluginMethod
+              public void setCustomSound(PluginCall call) {
+                  try {
+                      String slot = call.getString("slot", "");
+                      if (slot == null) slot = "";
+                      slot = slot.replaceAll("[^a-z]", "");
+                      String data = call.getString("data", "");
+                      boolean first = Boolean.TRUE.equals(call.getBoolean("first", true));
+                      File f = new File(getContext().getFilesDir(), "custom_" + slot + ".audio");
+                      try (FileOutputStream os = new FileOutputStream(f, !first)) {
+                          if (data != null && !data.isEmpty()) os.write(Base64.decode(data, Base64.DEFAULT));
+                      }
+                      call.resolve();
                   } catch (Exception e) {
                       call.reject(String.valueOf(e.getMessage()));
                   }
